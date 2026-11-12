@@ -617,9 +617,9 @@ GEN['abc.vowels']=function(){
     let it;
     if(i<bag.length) it=bag[i++];
     else { i=0; it=shuffle(vow.map(l=>({t:l,cat:'a'})).concat(cons.map(l=>({t:l,cat:'b'}))))[0] || {t:'А',cat:'a'}; }
-    /* значок предмета нейтральный: 🎵 и 🧱 заранее выдавали, в какую корзинку класть */
+    /* значок предмета убран: буква показана крупно, чтобы 🅰️ не путал ребёнка */
     return { speak:'Куда положить букву '+it.t.toLowerCase()+'? В красную корзинку — если букву можно пропеть, в синюю — если пропеть нельзя.',
-      item:{t:it.t, cat:it.cat, emoji:'🅰️'},
+      item:{t:it.t, cat:it.cat, emoji:''},
       bins:[{id:'a',label:'Гласные · поём',emoji:'🔴',tone:'red'},{id:'b',label:'Согласные · язычок мешает',emoji:'🔵',tone:'sky'}],
       hint: it.cat==='a' ? ('Букву «'+it.t.toLowerCase()+'» можно пропеть длинно: «'+it.t.toLowerCase()+'-а-а» — она в красную корзинку.'+
               ('АУИЫЭО'.indexOf(it.t)>=0 ? ' Эта буква звенит особенно долго.' : ''))
@@ -1029,7 +1029,10 @@ function nextQuestion(){
   if(q.big)     stim.push('<div class="q-big">'+q.big+'</div>');
   if(q.promptHtml) stim.push(q.promptHtml);
   if(q.item){
-    stim.push('<div class="sort-item"><span class="si-emoji">'+q.item.emoji+'</span>'+q.item.t+'</div>');
+    /* без значка показываем саму букву крупно: ребёнок читает её, а не гадает по картинке */
+    stim.push('<div class="sort-item'+(q.item.emoji?'':' letter-only')+'">'+
+      (q.item.emoji?'<span class="si-emoji">'+q.item.emoji+'</span>':'')+
+      '<span class="si-letter">'+q.item.t+'</span></div>');
   }
   /* вопрос всегда виден текстом: если генератор дал только озвучку, показываем её */
   const question = q.prompt || q.speak || R.game.title;
@@ -1389,6 +1392,9 @@ function gradeTrace(){
   const cov = T.maskCount? T.coveredCount/T.maskCount : 0;
   const acc = T.drawn? T.onTrack/T.drawn : 0;
   if(T.drawn<10){ feedback('Проведи линию по букве, потом нажми «Готово»','soft'); speak('Проведи по букве, потом нажми готово'); return; }
+  /* прописи — не тест на аккуратность: если ребёнок провёл линию и нажал «Готово»,
+     задание считается пройденным, а качество только добавляет звёздочки */
+  R.traceDone=(R.traceDone||0)+1;
   const val = (cov>=0.5 && acc>=0.55)?1 : ((cov>=0.3 || acc>=0.8)?0.6:0);
   const what = (T.it.kind==='grid') ? 'линия' : (T.it.kind==='path' ? 'дорожка' : 'буква');
   const verb = (T.it.kind==='grid'||T.it.kind==='path') ? 'проведи' : 'обведи';
@@ -1566,7 +1572,8 @@ function finishRound(preset){
   const got = (R.got!==null? R.got : R.results.reduce((a,b)=>a+b,0));
   const max = R.max || QUESTIONS;
   const pct = got/max;
-  const grade = gradeFromPct(pct);
+  /* прописи и дорожки: все задания пройдены — всегда пятёрка, рисование не наказываем */
+  const grade = (R.kind==='trace' && R.traceDone===R.items.length) ? 5 : gradeFromPct(pct);
   /* «чистый» круг — всё с первого раза и без подсказок: за него блестящие и сказочные наклейки */
   const clean = R.hints===0 && (R.perfect||0)>=R.results.length && pct>=0.9 && R.results.length>0;
   const record={ d:new Date().toISOString(), subject:R.sub.title, game:R.game.title, grade:grade,
@@ -1597,8 +1604,10 @@ function finishRound(preset){
     $('#res-title').textContent = dg+', пятёрка!';
     $('#res-text').textContent = clean
       ? 'Ни одной ошибки и без подсказок — это настоящая отличница! ✨'
-      : 'Ты справилась'+(R.hints?' и сама всё проверила по подсказке':' и исправила ошибки')+
-        ' — так учатся настоящие ученики. В дневник приклеена наклейка.';
+      : (R.kind==='trace'
+          ? 'Ты старательно обвела все '+R.items.length+' задания — пятёрка за старание! В дневник приклеена наклейка.'
+          : 'Ты справилась'+(R.hints?' и сама всё проверила по подсказке':' и исправила ошибки')+
+            ' — так учатся настоящие ученики. В дневник приклеена наклейка.');
     sndFanfare(); confetti(clean?200:150); sparkleBurst(clean?18:10); setMood('🤩');
     say('pyaterka', dg+', пятёрка! Умница, '+state.name+'! Так держать!');
   } else if(grade===4){

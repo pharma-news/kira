@@ -401,6 +401,10 @@ html[data-theme=dark] .pet-table .pc{background:var(--card-2)}
 .bin.glow{border-color:var(--gold); animation:glow 1s ease infinite alternate}
 .sort-item{font-size:1.9rem; text-align:center; margin:10px 0; font-weight:700}
 .sort-item .si-emoji{display:block; font-size:4.3rem; margin-bottom:6px}
+.sort-item .si-letter{display:block; font-size:2.4rem; font-weight:800; line-height:1.15; letter-spacing:.5px}
+/* буква без значка — крупная карточка: ребёнок сразу видит, какую букву кладёт */
+.sort-item.letter-only .si-letter{font-size:5rem; display:inline-block; padding:10px 26px;
+  background:var(--card-3); border:2px solid var(--pink-3); border-radius:20px; box-shadow:var(--shadow-soft)}
 
 /* прописи и клеточки */
 .trace-wrap{display:flex; flex-direction:column; align-items:center; gap:10px}
