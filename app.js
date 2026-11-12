@@ -618,10 +618,10 @@ GEN['abc.vowels']=function(){
     if(i<bag.length) it=bag[i++];
     else { i=0; it=shuffle(vow.map(l=>({t:l,cat:'a'})).concat(cons.map(l=>({t:l,cat:'b'}))))[0] || {t:'А',cat:'a'}; }
     /* значок предмета нейтральный: 🎵 и 🧱 заранее выдавали, в какую корзинку класть */
-    return { speak:'Куда положить букву '+it.t.toLowerCase()+'? В зелёную корзинку — если букву можно пропеть, в синюю — если пропеть нельзя.',
+    return { speak:'Куда положить букву '+it.t.toLowerCase()+'? В красную корзинку — если букву можно пропеть, в синюю — если пропеть нельзя.',
       item:{t:it.t, cat:it.cat, emoji:'🅰️'},
-      bins:[{id:'a',label:'Гласные · поём',emoji:'🟢'},{id:'b',label:'Согласные · язычок мешает',emoji:'🔵'}],
-      hint: it.cat==='a' ? ('Букву «'+it.t.toLowerCase()+'» можно пропеть длинно: «'+it.t.toLowerCase()+'-а-а» — она в зелёную корзинку.'+
+      bins:[{id:'a',label:'Гласные · поём',emoji:'🔴',tone:'red'},{id:'b',label:'Согласные · язычок мешает',emoji:'🔵',tone:'sky'}],
+      hint: it.cat==='a' ? ('Букву «'+it.t.toLowerCase()+'» можно пропеть длинно: «'+it.t.toLowerCase()+'-а-а» — она в красную корзинку.'+
               ('АУИЫЭО'.indexOf(it.t)>=0 ? ' Эта буква звенит особенно долго.' : ''))
                           : 'Букву «'+it.t.toLowerCase()+'» пропеть нельзя — язычок ей мешает. Она в синюю корзинку.' };
   };
@@ -1037,7 +1037,7 @@ function nextQuestion(){
   html += '<div class="q-prompt">'+question+'</div>';
   html += qStim(stim.join(''));
   if(q.bins){
-    html+='<div class="bins">'+q.bins.map(b=>'<button class="bin" data-id="'+b.id+'"><span class="bin-emoji">'+b.emoji+'</span>'+b.label+'</button>').join('')+'</div>';
+    html+='<div class="bins">'+q.bins.map(b=>'<button class="bin'+(b.tone?(' tone-'+b.tone):'')+'" data-id="'+b.id+'"><span class="bin-emoji">'+b.emoji+'</span>'+b.label+'</button>').join('')+'</div>';
   }
   html += optionsHtml(q);
   $('#stage').innerHTML='<div class="q-card">'+html+'</div>';
@@ -1458,7 +1458,10 @@ function drawPattern(c,id,W,H,top,bottom,marginX){
     сундучок сюрпризов и полка медалей
     ============================================================ */
 const TIER_CLS={ common:'', rare:'tier-rare', legend:'tier-legend' };
-const TIER_NAME={ common:'наклейка в дневник 🏅', rare:'блестящая наклейка ✨', legend:'сказочная наклейка 👑' };
+const TIER_NAME={ common:'обычная наклейка 🏅', rare:'блестящая наклейка ✨ — редкая', legend:'сказочная наклейка 👑 — очень редкая' };
+const TIER_HINT={ common:'обычная: за пятёрку или четвёрку',
+                  rare:'блестящая: светится голубым ореолом — почти только за пятёрку',
+                  legend:'сказочная: с золотым ореолом и радужным кольцом — почти только за чистый круг без ошибок' };
 /* Пятёрка — наклейка всегда; четвёрка — часто; тройка — сердечки за старание.
    «Чистый» круг (без ошибок и подсказок) даёт блестящие и сказочные наклейки. */
 function rollSticker(grade, clean){
@@ -1613,8 +1616,15 @@ function finishRound(preset){
   $('#res-stars').innerHTML = '⭐'.repeat(Math.min(5,R.stars)) + (hearts ? ' ' + '💗'.repeat(hearts) : '');
   const stEl=$('#res-sticker');
   stEl.innerHTML = sticker
-    ? '<span class="sticker '+TIER_CLS[sticker.tier]+'">'+sticker.e+'</span><span class="note">'+TIER_NAME[sticker.tier]+'</span>'
+    ? '<span class="sticker new '+TIER_CLS[sticker.tier]+'" title="'+TIER_HINT[sticker.tier]+'">'+sticker.e+'</span>'+
+      '<span class="note '+TIER_CLS[sticker.tier]+'">'+TIER_NAME[sticker.tier]+'</span>'
     : '<span class="note">За пятёрку и четвёрку в дневник попадает наклейка 🏅 — ещё чуть-чуть, и она будет!</span>';
+  /* чем редче наклейка, тем сильнее сюрприз: сказочная — большой конфетти-дождь */
+  if(sticker && sticker.tier==='legend'){
+    confetti(210); sparkleBurst(28); toast('Сказочная наклейка 👑 — такая выдаётся редко!', '👑', 'chest');
+  } else if(sticker && sticker.tier==='rare'){
+    sparkleBurst(16); toast('Блестящая наклейка ✨ — редкая!', '✨', '');
+  }
   const chEl=$('#res-chest');
   if(chest){
     chEl.classList.remove('hidden');
@@ -1665,15 +1675,20 @@ $('#rest-more').addEventListener('click',()=>{ state._extra=true; $('#rest').cla
 function updateHeaderStats(){
   $('#stars-count').textContent=state.stars;
   const h=$('#hearts-count'); if(h) h.textContent=(state.hearts||0);
-  $('#sticker-count').textContent=(state.stickers||[]).length;
+  const sc=$('#sticker-count'); if(!sc) return;
+  sc.textContent=(state.stickers||[]).length;
+  /* счётчик наклеек светится золотом, если в коллекции уже есть сказочная 👑 */
+  const chip=sc.closest('.chip');
+  if(chip) chip.classList.toggle('chip-legend', (state.stickers||[]).some(s=>s && s.tier==='legend'));
 }
 /* стена наклеек по цветам «блеска»: обычные, блестящие, сказочные */
 function stickerGroups(){
-  return [['common','Обычные'],['rare','Блестящие ✨'],['legend','Сказочные 👑']].map(pair=>{
+  return [['common','Обычные 🏅'],['rare','Блестящие ✨ · редкие'],['legend','Сказочные 👑 · очень редкие']].map(pair=>{
     const tier=pair[0], label=pair[1];
     const items=(state.stickers||[]).filter(s=>((s && s.tier)||'common')===tier);
     if(!items.length) return '';
-    return '<div class="sticker-group"><span class="sg-title">'+label+' · '+items.length+'</span>'+
+    return '<div class="sticker-group'+(tier==='common'?'':' '+tier)+'">'+
+      '<span class="sg-title">'+label+' · '+items.length+'</span>'+
       items.map(s=>'<span class="sticker '+TIER_CLS[tier]+'">'+s.e+'</span>').join('')+'</div>';
   }).join('');
 }
