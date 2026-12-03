@@ -791,3 +791,174 @@ td.grade.g3{color:var(--sky)}
   .ig-numread{font-size:3.5rem}
   .ig-expr{gap:8px; font-size:1.4rem}
 }
+
+/* --- Улучшения UX: фильтр тем, сворачивание разделов, цвета карандаша --- */
+.hub-topics{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 18px}
+.hub-topics .ht{font:inherit; font-size:.86rem; font-weight:700; padding:.48rem .95rem; border-radius:var(--radius-pill);
+  border:1.5px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; transition:.15s; min-height:40px}
+.hub-topics .ht:hover{border-color:var(--pink); transform:translateY(-1px)}
+.hub-topics .ht.on{background:var(--grad-pink); color:#fff; border-color:transparent; box-shadow:0 6px 14px var(--ring)}
+.subject h2{cursor:pointer; user-select:none}
+.subject .s-toggle{font-size:.95rem; color:var(--muted); margin-left:4px; transition:transform .15s}
+.subject.collapsed .games, .subject.collapsed .subject-desc{display:none}
+.subject.collapsed .s-toggle{transform:rotate(-90deg)}
+.trace-colors{display:flex; gap:8px; align-items:center}
+.trace-color{width:34px; height:34px; border-radius:50%; border:3px solid transparent; cursor:pointer; transition:.15s; padding:0}
+.trace-color:hover{transform:scale(1.1)}
+.trace-color.on{border-color:var(--text); box-shadow:0 0 0 3px var(--ring); transform:scale(1.1)}
+
+/* --- Визуал и отклик для игр и голосового движка --- */
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 var(--ring)} 70%{box-shadow:0 0 0 8px transparent} 100%{box-shadow:0 0 0 0 transparent}}
+@keyframes cardPop{from{opacity:0; transform:translateY(6px) scale(.985)} to{opacity:1; transform:none}}
+.q-card{animation:cardPop .22s ease}
+.q-stim{cursor:pointer; transition:border-color .15s, transform .15s}
+.q-stim:hover{border-color:var(--pink)}
+.dot.cur{border-color:var(--pink); background:var(--pink-3); animation:pulseRing 1.4s ease infinite}
+#btn-repeat.speaking{border-color:var(--pink); background:var(--bg-2); animation:pulseRing 1.2s ease infinite}
+#caption.speaking{border-color:var(--pink); box-shadow:0 4px 14px var(--ring)}
+.opt.tried-wrong{opacity:.55}
+.answer-line.ok{border-color:var(--mint); background:var(--ok-bg)}
+.answer-line.ok .cell.filled{border-color:var(--mint); color:var(--mint); animation:pop .35s ease}
+.card.matched .front{box-shadow:0 0 0 3px var(--ok-line)}
+
+/* ============================================================
+   АРХИПЕЛАГ КИРЫ — игра-путешествие (островки по 5 заданий)
+   ============================================================ */
+.jhead{display:flex; gap:20px; align-items:center; justify-content:space-between;
+  background:linear-gradient(120deg,#dff1ff,#e9f7ff 46%,#f1ecff);
+  border:1px solid var(--line); border-radius:var(--radius-lg);
+  padding:20px 24px; margin-bottom:14px; box-shadow:var(--shadow)}
+html[data-theme=dark] .jhead{background:linear-gradient(120deg,#182a46,#1a2440 46%,#2a2244)}
+.jhead h1{margin:2px 0 6px; font-size:2rem}
+.jhead p{margin:0; font-size:1rem; max-width:640px; color:var(--ink)}
+.jhead-side{display:flex; align-items:center; gap:16px}
+.jsail{font-size:3.1rem; line-height:1; animation:bob 3.6s ease-in-out infinite}
+.jcount{font-size:1.02rem; font-weight:800; color:var(--ink); text-align:right}
+.jcount small{display:block; color:var(--muted); font-weight:600; font-size:.82rem; margin-top:4px}
+.jbar{height:12px; border-radius:var(--radius-pill); background:var(--bg-2);
+  border:1px solid var(--line); overflow:hidden; margin:0 0 18px}
+.jbar-fill{height:100%; width:2%; border-radius:var(--radius-pill);
+  background:linear-gradient(90deg,#38b6ff,#2fa87c,var(--gold));
+  transition:width .6s cubic-bezier(.2,.9,.3,1)}
+
+/* карта: море с волнами, островки стоят «рассыпью» по маршруту */
+.jmap-title{margin:8px 0 10px}
+.jmap-title small{font-weight:600; color:var(--muted); font-size:.8rem; margin-left:10px}
+.jmap{position:relative; display:flex; flex-wrap:wrap; gap:16px 12px; align-items:flex-start;
+  padding:24px 16px 26px; border-radius:var(--radius-lg); border:1px solid var(--line);
+  background:
+    radial-gradient(120% 90% at 50% -18%, rgba(56,182,255,.16), transparent 62%),
+    repeating-linear-gradient(180deg, transparent 0 21px, rgba(63,135,224,.10) 21px 22px),
+    linear-gradient(180deg,#eaf6ff,#f7fbff);
+  box-shadow:var(--shadow-soft)}
+html[data-theme=dark] .jmap{
+  background:
+    radial-gradient(120% 90% at 50% -18%, rgba(127,183,255,.16), transparent 62%),
+    repeating-linear-gradient(180deg, transparent 0 21px, rgba(127,183,255,.10) 21px 22px),
+    linear-gradient(180deg,#17223a,#131a2b)}
+.isle{position:relative; flex:0 0 auto; width:130px; min-height:132px; cursor:pointer; font:inherit;
+  display:flex; flex-direction:column; align-items:center; gap:4px; padding:24px 8px 16px;
+  border-radius:20px; border:1.5px solid var(--line); background:var(--card); color:var(--ink);
+  box-shadow:var(--shadow-soft); transition:.16s; animation:cardPop .22s ease}
+.isle::before{content:''; position:absolute; left:12px; right:12px; bottom:9px; height:14px;
+  border-radius:60% 60% 14px 14px; background:var(--c,var(--sky)); opacity:.26}
+.isle .isle-num{position:absolute; top:7px; left:10px; font-size:.72rem; font-weight:800; color:var(--muted)}
+.isle .isle-e{font-size:2rem; line-height:1.1}
+.isle .isle-name{font-size:.78rem; font-weight:800; text-align:center; line-height:1.25; z-index:1}
+.isle .isle-status{font-size:.72rem; font-weight:700; color:var(--muted); text-align:center; z-index:1}
+.isle:hover{transform:translateY(-3px); border-color:var(--c,var(--pink))}
+.isle.cur{border-color:var(--c,var(--pink)); background:var(--bg-2);
+  box-shadow:0 12px 24px var(--ring); transform:translateY(-5px) scale(1.04)}
+.isle.opened{border-color:var(--mint)}
+.isle.opened::after{content:'⚓'; position:absolute; top:6px; right:10px; font-size:.9rem}
+.isle.locked{cursor:not-allowed; opacity:.72; filter:grayscale(.35)}
+.isle.locked .isle-name, .isle.locked .isle-status{color:var(--ink)}
+.isle.locked:hover{transform:none}
+.isle .isle-boat{position:absolute; top:-20px; left:50%; transform:translateX(-50%);
+  font-size:1.3rem; animation:bob 2.8s ease-in-out infinite}
+.isle:nth-child(even){margin-top:18px}
+
+/* сам островок: пять заданий-камешков */
+.island{margin:20px 0 0; padding:20px; border-radius:var(--radius-lg); background:var(--card);
+  border:1px solid var(--line); border-top:5px solid var(--c,var(--pink)); box-shadow:var(--shadow)}
+.island.is-open{background:linear-gradient(180deg,var(--ok-bg),var(--card) 60%)}
+.island-head{display:flex; gap:16px; align-items:flex-start}
+.island-emoji{font-size:3rem; line-height:1; animation:bob 4.2s ease-in-out infinite}
+.island-who{flex:1; min-width:0}
+.island-who h2{margin:0 0 4px; font-size:1.45rem}
+.island-who h2 small{font-size:.74rem; font-weight:700; color:var(--muted); margin-left:6px}
+.island-story{margin:0 0 12px; color:var(--ink); font-size:.98rem; line-height:1.5}
+.island-meter{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.jdots{display:flex; gap:6px}
+.jd{width:27px; height:27px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center;
+  font-size:.78rem; border:1.5px dashed var(--line); color:var(--muted); background:var(--card-2)}
+.jd.on{border-style:solid; border-color:var(--mint); background:var(--ok-bg); color:var(--mint)}
+.island-meter-txt{font-size:.9rem; font-weight:700; color:var(--muted)}
+.stones{display:grid; grid-template-columns:repeat(auto-fill,minmax(184px,1fr)); gap:12px; margin:18px 0 2px}
+.stone{position:relative; cursor:pointer; font:inherit; color:var(--ink); text-align:left;
+  display:flex; flex-direction:column; gap:3px; padding:26px 12px 12px;
+  border-radius:16px; border:1.5px solid var(--line); background:var(--card-2);
+  box-shadow:var(--shadow-soft); transition:.16s; animation:cardPop .22s ease}
+.stone:hover{transform:translateY(-3px); border-color:var(--pink); box-shadow:var(--shadow)}
+.stone-num{position:absolute; top:-11px; left:12px; width:27px; height:27px; border-radius:50%;
+  display:inline-flex; align-items:center; justify-content:center; font-size:.8rem; font-weight:800;
+  color:#fff; box-shadow:var(--shadow-soft);
+  /* цвет островка часто светлый: затемняем подложку, чтобы белая цифра читалась */
+  background-image:linear-gradient(rgba(24,14,34,.46),rgba(24,14,34,.46)),
+                   linear-gradient(140deg,var(--c,var(--pink)),var(--c,var(--pink)))}
+.stone-sub{font-size:.7rem; font-weight:800; letter-spacing:.2px; color:var(--muted)}
+.stone-e{font-size:1.7rem; margin:2px 0 3px}
+.stone-title{font-size:1rem; font-weight:800; line-height:1.25}
+.stone-kind{font-size:.72rem; color:var(--muted)}
+.stone-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:9px}
+.stone-go{font-size:.78rem; font-weight:800; color:var(--pink)}
+.stone.done{border-color:var(--ok-line); background:var(--ok-bg)}
+.stone.done .stone-go{color:var(--mint)}
+.stone.pet-card{border-color:var(--pink-3)}
+.island-cta{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:16px}
+.btn.big{padding:.75rem 1.3rem; font-size:1.02rem; border-radius:14px}
+.island-fin{font-weight:800; color:var(--ink); background:var(--gold-bg);
+  border:1.5px dashed var(--gold-line); padding:12px 16px; border-radius:16px}
+.prival{margin:20px 0; padding:14px 16px; border-radius:var(--radius);
+  background:var(--bg-2); border:1.5px dashed var(--mint); box-shadow:var(--shadow-soft)}
+.prival-title{font-weight:800; margin-bottom:10px}
+.prival-btns{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px}
+.jadult-note{margin-top:18px}
+
+/* островок в модалке оценки */
+.res-journey{margin:14px 0 2px}
+.rj-open,.rj-run{padding:12px 14px; border-radius:16px; font-size:.95rem; line-height:1.5}
+.rj-open{background:var(--ok-bg); border:1.5px solid var(--ok-line)}
+.rj-run{background:var(--bg-2); border:1.5px dashed var(--pink-3)}
+.rj-prize{display:block; margin-top:7px; font-weight:700; color:var(--lilac); font-size:.88rem}
+.rj-dots{margin-top:10px}
+
+/* паспорт путешественника в дневнике */
+.passport{background:var(--card); border:1px dashed var(--pink-3); border-radius:16px;
+  padding:12px; box-shadow:var(--shadow-soft); break-inside:avoid}
+.pp-row{display:flex; flex-wrap:wrap; gap:8px}
+.pp{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:108px; padding:9px 8px;
+  border-radius:12px; border:1px solid var(--line); background:var(--card-2);
+  font-size:.74rem; color:var(--muted); text-align:center}
+.pp-e{font-size:1.5rem; line-height:1.2}
+.pp-t{font-weight:800; color:var(--ink)}
+.pp.got{border-color:var(--gold-line); background:var(--gold-bg)}
+.pp.got .pp-e{animation:shine 3s ease-in-out infinite}
+
+@media (max-width:720px){
+  .jhead{flex-direction:column; align-items:flex-start; gap:12px}
+  .jhead-side{align-items:center}
+  .jcount{text-align:left}
+  .island-head{flex-direction:column; gap:10px}
+  .isle{width:calc(50% - 8px); flex:1 1 auto}
+  .isle:nth-child(even){margin-top:0}
+  .stones{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+@media (prefers-reduced-motion: reduce){
+  .jsail, .island-emoji, .isle .isle-boat, .pp.got .pp-e{animation:none}
+  .isle, .stone{animation:none}
+}
+@media print{
+  .pp{border:1px solid var(--line)}
+  .pp.got .pp-e{animation:none}
+}

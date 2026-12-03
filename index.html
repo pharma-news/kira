@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Кира готовится к школе — обучающие игры</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%92%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=16">
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 
@@ -32,6 +32,7 @@
     </div>
     <nav class="tabs">
       <button class="tab active" data-view="hub">🏠 Игры</button>
+      <button class="tab" data-view="journey">🏝 Путешествие</button>
       <button class="tab" data-view="diary">📔 Дневник</button>
       <button class="tab" data-view="adults">👩🏻 Взрослым</button>
     </nav>
@@ -67,6 +68,43 @@
     <div id="subjects"></div>
   </section>
 
+  <!-- ================= ПУТЕШЕСТВИЕ ПО АРХИПЕЛАГУ ================= -->
+  <section id="view-journey" class="view">
+    <div class="jhead">
+      <div class="jhead-text">
+        <div class="hero-kicker">🧭 Игра-путешествие по архипелагу</div>
+        <h1 id="j-title">Архипелаг Киры</h1>
+        <p id="j-sub">Пять заданий — и островок открыт! Заплыви на все пятнадцать.</p>
+      </div>
+      <div class="jhead-side">
+        <div class="jsail">⛵</div>
+        <div class="jcount"><b id="j-opened">0</b> из <b id="j-total">15</b> островков<br>
+          <small id="j-tasks">0 из 75 заданий пройдено</small></div>
+      </div>
+    </div>
+    <div class="jbar"><div class="jbar-fill" id="j-bar"></div></div>
+
+    <h3 class="jmap-title">Карта плавания <small id="j-map-hint">нажми на островок, чтобы плыть туда</small></h3>
+    <div class="jmap" id="jmap"></div>
+
+    <div id="jisland"></div>
+
+    <div class="prival">
+      <div class="prival-title">🏕️ Привал — тут всегда можно отдохнуть</div>
+      <div class="prival-btns">
+        <button class="btn" id="j-warmup">👟 Зарядка на месте</button>
+        <button class="btn" id="j-eyes">👀 Глазкам отдых</button>
+      </div>
+      <p class="hint-text">Зарядка и глазки в маршрут не входят: они нужны между играми, а не вместо них.</p>
+    </div>
+
+    <div class="panel panel-wide jadult-note">
+      <h3>👩🏻 Как устроен маршрут</h3>
+      <p class="hint-text" id="j-note"></p>
+      <div class="table-wrap"><table class="book-table" id="j-table"></table></div>
+    </div>
+  </section>
+
   <!-- ================= ИГРА ================= -->
   <section id="view-game" class="view">
     <div class="gamebar">
@@ -94,6 +132,8 @@
       </div>
     </div>
     <div class="diary-stats" id="diary-stats"></div>
+    <h3>🧭 Паспорт путешественника</h3>
+    <div class="passport" id="passport"></div>
     <h3>Медали Киры</h3>
     <div class="medal-shelf" id="medal-shelf"></div>
     <h3>Наклейки: обычные, блестящие и сказочные</h3>
@@ -122,7 +162,10 @@
           </select>
         </label>
         <label class="check"><input type="checkbox" id="set-sound"> Озвучка заданий</label>
-        <label class="voice-pick">Голос для озвучки:
+        <label class="voice-pick" id="neural-pick-wrap">Нейро-голос (Silero):
+          <select id="set-neural-speaker"><option value="">Авто</option></select>
+        </label>
+        <label class="voice-pick">Запасной голос браузера:
           <select id="set-voice"><option value="">Авто — самый красивый русский</option></select>
         </label>
         <label class="voice-rate">Скорость речи:
@@ -152,10 +195,23 @@
         <div class="panel-btns"><button class="btn small" id="btn-voice-test">🔉 Проверить голос: «Кире, пятёрка!»</button></div>
         <div class="hint-text" id="voice-info"></div>
         <div class="clip-block">
+          <div class="clip-title">🔍 Фразы без нейро-озвучки</div>
+          <div class="hint-text" id="miss-info"></div>
+          <div class="panel-btns">
+            <button class="btn small" id="btn-miss-export">⬇ Скачать список (extra_phrases.txt)</button>
+            <button class="btn small ghost" id="btn-miss-clear">Очистить список</button>
+          </div>
+        </div>
+        <div class="clip-block">
           <div class="clip-title">🎙 Живой голос — похвала вашим голосом</div>
           <div class="hint-text">Самый тёплый голос для пятилетки — мамин или бабушкин. Запишите эти фразы один раз прямо на планшете: браузер спросит разрешение на микрофон — разрешите. Тогда сайт будет хвалить Киру вашим голосом, а не роботом. Работает на Android в Chrome и на iPad в Safari, если адрес сайта начинается с https://</div>
           <div id="clip-list"></div>
           <div class="hint-text" id="clip-msg"></div>
+        </div>
+        <div class="panel-btns">
+          <button class="btn small" id="btn-export">💾 Сохранить резервную копию</button>
+          <button class="btn small ghost" id="btn-import">📂 Восстановить из файла</button>
+          <input type="file" id="import-file" accept=".json,application/json" hidden>
         </div>
         <div class="panel-btns">
           <button class="btn ghost" id="btn-reset">Сбросить весь прогресс</button>
@@ -251,8 +307,10 @@
     <div class="res-sticker" id="res-sticker"></div>
     <div class="res-chest hidden" id="res-chest"></div>
     <div class="res-medals" id="res-medals"></div>
+    <div class="res-journey hidden" id="res-journey"></div>
     <div class="modal-btns">
       <button class="btn primary" id="res-again">Играть ещё раз</button>
+      <button class="btn hidden" id="res-journey-go">➡ Следующее задание островка</button>
       <button class="btn" id="res-next">Другая игра</button>
       <button class="btn ghost" id="res-close">В дневник</button>
     </div>
@@ -277,13 +335,16 @@
 <div id="sparkles" aria-hidden="true"></div>
 <div id="toasts"></div>
 
-<script src="data.js?v=16"></script>
-<script src="data2.js?v=16"></script>
-<script src="data3.js?v=16"></script>
+<script src="data.js?v=19"></script>
+<script src="data2.js?v=19"></script>
+<script src="data3.js?v=19"></script>
 <!-- данные новых тетрадей: «Игралочка» ч. 3 (5–6 лет) и «Раз — ступенька, два — ступенька» ч. 2 (6–7 лет);
      грузятся до app.js, чтобы главная сразу показывала все игры -->
-<script src="data4.js?v=16"></script>
-<script src="app.js?v=16"></script>
-<script src="gen4.js?v=16"></script>
+<script src="data4.js?v=19"></script>
+<!-- архипелаг: 15 островков по 5 заданий (игра-путешествие), грузится до app.js -->
+<script src="islands.js?v=19"></script>
+<script src="audio/manifest.js?v=19"></script>
+<script src="app.js?v=19"></script>
+<script src="gen4.js?v=19"></script>
 </body>
 </html>

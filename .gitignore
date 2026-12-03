@@ -9,3 +9,16 @@ desktop.ini
 *.log
 .playwright-mcp/
 node_modules/
+
+# готовая нейро-озвучка (mp3/wav, ~210 МБ) в git не кладём — она собирается локально:
+#     pip install torch lameenc
+#     python tools/generate_audio.py            # голоса по умолчанию: xenia,kseniya
+# audio/manifest.js (список фраз → файлов) в репозитории остаётся: без папок с mp3
+# сайт просто переходит на запасной голос браузера и пишет, каких фраз не хватает
+# («👩🏻 Взрослым» → «🔍 Фразы без нейро-озвучки»).
+audio/*/
+
+# временные файлы diagnostic-проверок и кэш python
+tools/_*
+tools/__pycache__/
+__pycache__/

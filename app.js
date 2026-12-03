@@ -17,12 +17,13 @@ function dateLabel(iso){ const d=new Date(iso); return ('0'+d.getDate()).slice(-
 
 /* ------------------------------ состояние ------------------------------ */
 const KEY='kira_prep_school_v1';
-const DEF={ name:'Кира', sound:true, diff:'средний', limit:true, restNag:true, speakForeign:false, sparkles:true, voiceName:'',
+const DEF={ name:'Кира', sound:true, diff:'средний', limit:true, restNag:true, speakForeign:false, sparkles:true, voiceName:'', neuralSpeaker:'',
             voiceRate:0.93,
             stars:0, hearts:0, grades:[], stickers:[], medals:[], chestN:0, chestOpens:0,
             skills:{}, best:{}, day:null, dayRounds:0,
             xp:0, streak:0, streakGap:0, lastDay:null, daily:{date:'',game:'',done:false},
-            ui:{ theme:'auto', fs:1 } };
+             journey:{focus:'', awarded:[]},
+            ui:{ theme:'auto', fs:1 }, traceColor:'#2f6fd0' };
 let state = loadState();
 function loadState(){
   try{
@@ -38,6 +39,9 @@ function migrate(st){
   st.stickers=(st.stickers||[]).map(s=> (typeof s==='string') ? {e:s,tier:'common'} : s);
   st.medals=st.medals||[]; st.hearts=st.hearts||0; st.chestN=st.chestN||0; st.chestOpens=st.chestOpens||0;
   st.streakGap=st.streakGap||0; st.best=st.best||{}; st.skills=st.skills||{}; st.grades=st.grades||[];
+  /* архипелаг: у старых сохранений пути путешествия ещё нет */
+  st.journey=st.journey||{}; st.journey.awarded=st.journey.awarded||[]; st.journey.focus=st.journey.focus||'';
+  st.audioMiss=st.audioMiss||[];
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 
@@ -157,24 +161,68 @@ function pickVoice(){
   if(state.speakForeign){ const all=allVoices(); return all.length? all.slice().sort((a,b)=>vScore(b)-vScore(a))[0] : null; }
   return null;
 }
-function caption(text){
+let speakSeq=0;
+function setSpeakingUI(on){
+  const c=$('#caption'), b=$('#btn-repeat');
+  if(c) c.classList.toggle('speaking', !!on);
+  if(b) b.classList.toggle('speaking', !!on);
+}
+/* Числа прописью. Нейро-голос (Silero) и много браузерных голосов молчат на
+   арабских цифрах: «5» в середине фразы просто выпадает из звука. Поэтому перед
+   озвучкой и перед подсчётом ключа цифры всегда превращаем в слова.
+   Тот же алгоритм повторяет tools/generate_audio.py — иначе ключи не совпадут. */
+const NUM_WORDS={0:'ноль',1:'один',2:'два',3:'три',4:'четыре',5:'пять',6:'шесть',7:'семь',
+  8:'восемь',9:'девять',10:'десять',11:'одиннадцать',12:'двенадцать',13:'тринадцать',
+  14:'четырнадцать',15:'пятнадцать',16:'шестнадцать',17:'семнадцать',18:'восемнадцать',
+  19:'девятнадцать',20:'двадцать',30:'тридцать',40:'сорок',50:'пятьдесят',60:'шестьдесят',
+  70:'семьдесят',80:'восемьдесят',90:'девяносто',100:'сто',200:'двести',300:'триста',
+  400:'четыреста',500:'пятьсот',600:'шестьсот',700:'семьсот',800:'восемьсот',900:'девятьсот'};
+function numToRu(n){
+  const x=Math.abs(Math.round(Number(n)));
+  if(!isFinite(x)) return String(n);
+  if(NUM_WORDS[x]) return NUM_WORDS[x];
+  if(x<100){ const t=Math.floor(x/10)*10, o=x%10; return NUM_WORDS[t]+' '+NUM_WORDS[o]; }
+  if(x<1000){ const h=Math.floor(x/100)*100, r=x%100;
+    return NUM_WORDS[h]+' '+(r?numToRu(r):''); }
+  return String(x);   /* очень большие числа оставляем цифрами: голос прочтёт их сам */
+}
+function numbersToWords(s){ return String(s).replace(/\d+/g, m=>numToRu(m)); }
+
+function prepSpeechText(t){
+  let s=String(t||'');
+  try{ s=s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,' '); }catch(e){}
+  s=s.replace(/(\d)\s*\+\s*(\d)/g,'$1 плюс $2')
+     .replace(/(\d)\s*[−\-]\s*(\d)/g,'$1 минус $2')
+     .replace(/(\d)\s*[×*]\s*(\d)/g,'$1 умножить на $2')
+     .replace(/\s*=\s*\?/g,', сколько будет?')
+     .replace(/\s*=\s*/g,' равно ')
+     .replace(/\s*>\s*/g,' больше ')
+     .replace(/\s*<\s*/g,' меньше ')
+     .replace(/[«»„“]/g,'')
+     .replace(/\s*[—–]\s*/g,', ');
+  s=numbersToWords(s);
+  s=s.replace(/\s+/g,' ').trim();
+  return s;
+}
+function caption(text, src){
   const c=$('#caption'); if(!c) return;
-  c.textContent='🗣 '+text;
+  const ico = src==='neural' ? '🎙 ' : (src==='clip' ? '💗 ' : (src==='tts' ? '🤖 ' : '🗣 '));
+  c.textContent=ico+text;
   c.classList.add('show');
   clearTimeout(caption._t);
-  caption._t=setTimeout(()=>c.classList.remove('show'), 7000);
+  caption._t=setTimeout(()=>c.classList.remove('show'), 7500);
 }
 /* длинные фразы Chrome и Android обрывают — режем по предложениям */
 function chunkText(t){
   const s=String(t).replace(/\s+/g,' ').trim();
-  if(s.length<=160) return [s];
+  if(s.length<=150) return [s];
   const parts=s.match(/[^.!?…]+[.!?…]*/g)||[s]; const out=[]; let cur='';
-  parts.forEach(p=>{ if((cur+p).trim().length>160){ if(cur.trim()) out.push(cur.trim()); cur=p; } else cur+=p; });
+  parts.forEach(p=>{ if((cur+p).trim().length>150){ if(cur.trim()) out.push(cur.trim()); cur=p; } else cur+=p; });
   if(cur.trim()) out.push(cur.trim());
   return out;
 }
 /* Интонация по типу фразы: вопрос идёт вверх, похвала — выше и чуть медленнее,
-     середина длинного текста — ровно, конец — чуть вниз. Голос звучивает живее. */
+     середина длинного текста — ровно, конец — чуть вниз. Голос звучит живее. */
 function prosody(part, idx, n, slow){
   const base = Number(state.voiceRate)||0.93;
   let rate = slow ? Math.max(0.55, base-0.18) : base;
@@ -187,30 +235,143 @@ function prosody(part, idx, n, slow){
   if(/(?:пят[ёе]рка|молодец|умница|отлично|такой успех|так держать)/i.test(t)) pitch += 0.06;
   return { rate: Math.min(1.3, Math.max(0.5, rate)), pitch: Math.min(1.6, Math.max(0.7, pitch)) };
 }
+let curNeural=null;
+/* записи, которые нейро-голос не нашёл: копим их, чтобы взрослый мог одним файлом
+   отдать их генератору (tools/extra_phrases.txt) — и озвучка перестанет молчать */
+function noteAudioMiss(text, why){
+  const t=String(text||'').trim(); if(!t) return;
+  state.audioMiss=state.audioMiss||[];
+  const k=audioKey(t);
+  for(let i=0;i<state.audioMiss.length;i++){ if(state.audioMiss[i] && state.audioMiss[i].k===k) return; }
+  state.audioMiss.push({k:k, t:t});
+  if(state.audioMiss.length>500) state.audioMiss.splice(0, state.audioMiss.length-500);
+  save();
+  try{ console.warn('[озвучка] '+((why==='err')?'сбой файла':'нет нейро-фразы')+': '+prepSpeechText(t)); }catch(e){}
+}
+function audioMissList(){ return state.audioMiss||[]; }
+function audioKey(text){
+  const s=prepSpeechText(text).toLowerCase();
+  if(!s) return '';
+  let h=0x811c9dc5;
+  for(let i=0;i<s.length;i++){
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return 'f_'+('00000000'+h.toString(16)).slice(-8)+'_'+s.length;
+}
+function stopNeural(){
+  if(curNeural){
+    try{ curNeural.pause(); curNeural.currentTime=0; }catch(e){}
+    curNeural=null;
+  }
+}
+const NEURAL_LABELS={
+  xenia:'Ксения (xenia — тёплый)',
+  kseniya:'Ксения (kseniya — мягкий)',
+  baya:'Бая (baya — звонкий)',
+  aidar:'Айдар (aidar — мужской)',
+  eugene:'Евгений (eugene — мужской)'
+};
+function neuralSpeakers(){
+  const man=(typeof window!=='undefined' && window.AUDIO_MANIFEST) ? window.AUDIO_MANIFEST : null;
+  if(!man || !man.speakers) return [];
+  return Object.keys(man.speakers);
+}
+function fillNeuralList(){
+  const sel=$('#set-neural-speaker'); if(!sel) return;
+  const list=neuralSpeakers();
+  sel.innerHTML='';
+  if(!list.length){
+    const o=document.createElement('option'); o.value=''; o.textContent='Не сгенерированы (запустите generate_audio.py)';
+    sel.appendChild(o); sel.disabled=true; return;
+  }
+  sel.disabled=false;
+  list.forEach(sp=>{
+    const o=document.createElement('option'); o.value=sp;
+    o.textContent=(NEURAL_LABELS[sp]||sp)+' · '+Object.keys(window.AUDIO_MANIFEST.speakers[sp]||{}).length+' фраз';
+    sel.appendChild(o);
+  });
+  const cur=state.neuralSpeaker && list.indexOf(state.neuralSpeaker)>=0 ? state.neuralSpeaker : list[0];
+  state.neuralSpeaker=cur; sel.value=cur;
+}
+function playNeural(text, slow){
+  const man=(typeof window!=='undefined' && window.AUDIO_MANIFEST) ? window.AUDIO_MANIFEST : null;
+  if(!man) return false;
+  const k=audioKey(text); if(!k) return false;
+  let path='';
+  if(man.speakers){
+    const list=Object.keys(man.speakers);
+    const sp=(state.neuralSpeaker && man.speakers[state.neuralSpeaker]) ? state.neuralSpeaker : list[0];
+    const f=sp && man.speakers[sp] && man.speakers[sp][k];
+    if(f) path='audio/'+sp+'/'+f;
+  } else if(man[k]){
+    path='audio/'+man[k];
+  }
+  if(!path){ noteAudioMiss(text, 'miss'); return false; }
+  try{
+    stopNeural();
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+    clearInterval(keepAlive);
+    const a=new Audio(path);
+    a.volume=1;
+    a.playbackRate = slow ? 0.88 : 1.0;
+    curNeural=a;
+    setSpeakingUI(true);
+    const done=()=>{ if(curNeural===a) curNeural=null; setSpeakingUI(false); };
+    a.onended=done;
+    a.onerror=()=>{ done(); noteAudioMiss(text, 'err'); };
+    const p=a.play();
+    if(p && p.catch) p.catch(()=>{ done(); });
+    return true;
+  }catch(e){ setSpeakingUI(false); return false; }
+}
+/* не перекрывать已经开始тую речь: ждём, пока голос договорит (макс. ~6 секунд) */
+function speakLater(text, tries){
+  const t=tries||0;
+  if(isAudioPlaying() && t<12){ setTimeout(()=>speakLater(text, t+1), 500); return; }
+  speak(text);
+}
 function speak(text, slow){
   if(!state.sound || !text) return;
-  caption(text);
+  if(playNeural(text, slow)){ caption(text, 'neural'); return; }
+  caption(text, 'tts');
+  stopNeural();
   if(!('speechSynthesis' in window)) return;
   const v=pickVoice();
   if(!v && !state.speakForeign) return;   /* русского голоса нет — молчим, показываем субтитр */
+  const clean=prepSpeechText(text);
+  if(!clean) return;
   const ss=window.speechSynthesis;
+  const mySeq=++speakSeq;
+  const wasBusy=ss.speaking || ss.pending;
   try{
     ss.cancel();
     clearInterval(keepAlive);
-    const parts=chunkText(text);
-    parts.forEach((part,i)=>{
-      const pr=prosody(part, i, parts.length, slow);
-      const u=new SpeechSynthesisUtterance(i>0 ? ' '+part : part);
-      u.lang='ru-RU';
-      if(v) u.voice=v;
-      u.rate = pr.rate; u.pitch = pr.pitch; u.volume=1;
-      ss.speak(u);
-    });
-    try{ ss.resume(); }catch(e){}
-    /* Chrome/Android иногда «засыпают» посреди фразы — периодически будим движок */
-    keepAlive=setInterval(()=>{ try{ ss.resume(); }catch(e){} }, 5000);
-    setTimeout(()=>clearInterval(keepAlive), 25000);
-  }catch(e){}
+    setSpeakingUI(false);
+    const run=()=>{
+      if(mySeq!==speakSeq || !state.sound) return;
+      const parts=chunkText(clean);
+      parts.forEach((part,i)=>{
+        const pr=prosody(part, i, parts.length, slow);
+        const u=new SpeechSynthesisUtterance(i>0 ? ' '+part : part);
+        u.lang='ru-RU';
+        if(v) u.voice=v;
+        u.rate = pr.rate; u.pitch = pr.pitch; u.volume=1;
+        if(i===0) u.onstart=()=>{ if(mySeq===speakSeq) setSpeakingUI(true); };
+        if(i===parts.length-1){
+          const done=()=>{ if(mySeq===speakSeq){ setSpeakingUI(false); clearInterval(keepAlive); } };
+          u.onend=done; u.onerror=done;
+        }
+        ss.speak(u);
+      });
+      try{ ss.resume(); }catch(e){}
+      /* Chrome/Android иногда «засыпают» посреди фразы — периодически будим движок */
+      keepAlive=setInterval(()=>{ try{ ss.resume(); }catch(e){} }, 5000);
+      setTimeout(()=>{ if(mySeq===speakSeq){ clearInterval(keepAlive); setSpeakingUI(false); } }, 25000);
+    };
+    if(wasBusy) setTimeout(run, 45);
+    else run();
+  }catch(e){ setSpeakingUI(false); }
 }
 function speechPlatform(){
   const ua=navigator.userAgent||'';
@@ -228,16 +389,30 @@ const HOWTO={
   other:'Если русского голоса нет: скачайте голосовой синтез в настройках языка системы, затем нажмите «Найти голоса заново».'
 };
 function voiceInfoText(){
+  const list=neuralSpeakers();
+  const curSp=state.neuralSpeaker && list.indexOf(state.neuralSpeaker)>=0 ? state.neuralSpeaker : list[0];
+  const nCount=curSp ? Object.keys(window.AUDIO_MANIFEST.speakers[curSp]||{}).length : 0;
+  const nNote=nCount ? ('🎙 Нейро-озвучка ('+curSp+'): подключено '+nCount+' фраз. ') : '';
   const p=speechPlatform();
   if(!('speechSynthesis' in window)) return '🔉 В этом браузере нет голосового движка — задания будут только текстом и субтитрами. Откройте сайт в Chrome, Edge или Safari.';
   const ru=ruVoices(), v=pickVoice();
   if(!voices.length) return '🔉 Голоса ещё не загрузились. Нажмите «Найти голоса заново».'+ (HOWTO[p]?' '+HOWTO[p]:'');
   if(!ru.length) return '🔉 Русский голос в системе не найден (всего голосов: '+voices.length+', все — других языков), поэтому задание показывается субтитром. '+HOWTO[p]+' Можно включить озвучку чужим голосом ниже — будет громко, но непонятно.';
-  return '🔉 Озвучка: '+ (v?('«'+v.name+'» ('+v.lang+')'):'нет') +
+  return nNote + '🔉 Запасной синтез: '+ (v?('«'+v.name+'» ('+v.lang+')'):'нет') +
     '. Русских голосов в системе: '+ru.length+
     '. Нажмите «Послушать этот голос», чтобы проверить, нравится ли он Кире.';
 }
 function fillVoiceList(){
+  const nsel=$('#set-neural-speaker');
+  if(nsel){
+    nsel.addEventListener('change',e=>{
+      state.neuralSpeaker=e.target.value||''; save();
+      $('#voice-info').textContent=voiceInfoText();
+      ac(); state.sound=true; save(); paintSoundBtn();
+      const cb=$('#set-sound'); if(cb) cb.checked=true;
+      speak('Кире, пятёрка! Тебе нравится, как я говорю?', true);
+    });
+  }
   const sel=$('#set-voice'); if(!sel) return;
   const cur=state.voiceName||'';
   const ru=ruVoices().sort((a,b)=>vScore(b)-vScore(a));
@@ -283,12 +458,19 @@ function openClipDB(){ return new Promise(res=>{
 }); }
 function clipReq(p){ return new Promise(res=>{ if(!p){ res(null); return; } p.onsuccess=()=>res(p.result); p.onerror=()=>res(null); }); }
 async function loadClips(){
-  const db=await openClipDB(); if(!db) return;
-  try{
-    const st=db.transaction(CLIP_STORE,'readonly').objectStore(CLIP_STORE);
-    const keys=await clipReq(st.getAllKeys()), vals=await clipReq(st.getAll());
-    (keys||[]).forEach((k,i)=>{ clipStore[k]=vals[i]; });
-  }catch(e){}
+  const db=await openClipDB();
+  if(db){
+    try{
+      const st=db.transaction(CLIP_STORE,'readonly').objectStore(CLIP_STORE);
+      const keys=await clipReq(st.getAllKeys()), vals=await clipReq(st.getAll());
+      (keys||[]).forEach((k,i)=>{ clipStore[k]=vals[i]; });
+    }catch(e){}
+  }
+  Object.keys(CLIPS).forEach(id=>{
+    if(!clipStore[id]){
+      try{ const v=localStorage.getItem('clip:'+id); if(v) clipStore[id]=v; }catch(e){}
+    }
+  });
   paintClipList();
 }
 async function clipSave(id,dataUrl){
@@ -307,14 +489,31 @@ async function clipDelete(id){
   try{ localStorage.removeItem('clip:'+id); }catch(e){}
   paintClipList();
 }
+let curClipAudio=null;
+function stopClip(){
+  if(curClipAudio){ try{ curClipAudio.pause(); curClipAudio.currentTime=0; }catch(e){} curClipAudio=null; }
+}
 function playClip(id){
   const url=clipStore[id]; if(!url) return false;
-  try{ const a=new Audio(url); a.volume=1; const p=a.play(); if(p&&p.catch) p.catch(()=>{}); return true; }catch(e){ return false; }
+  try{
+    stopClip();
+    const a=new Audio(url); a.volume=1; curClipAudio=a;
+    const done=()=>{ if(curClipAudio===a) curClipAudio=null; };
+    a.onended=done; a.onerror=done;
+    const p=a.play(); if(p&&p.catch) p.catch(done);
+    return true;
+  }catch(e){ return false; }
 }
 /* похвала: сначала мамин голос, если записан, иначе синтез */
 function say(id, fallback){
   if(!state.sound) return;
-  if(playClip(id)){ caption(CLIPS[id].text); return; }
+  if(playClip(id)){
+    stopNeural();
+    try{ window.speechSynthesis.cancel(); }catch(e){}
+    clearInterval(keepAlive);
+    caption(CLIPS[id].text, 'clip');
+    return;
+  }
   speak(fallback);
 }
 function clipMsg(text){ const el=$('#clip-msg'); if(el) el.textContent=text; }
@@ -459,6 +658,7 @@ $$('.tab').forEach(t=>t.addEventListener('click',()=>{
   ac();
   if(t.dataset.view==='diary') renderDiary();
   if(t.dataset.view==='adults') renderAdults();
+  if(t.dataset.view==='journey') renderJourney();
   if(t.dataset.view==='hub') renderHub();
   showView(t.dataset.view);
 }));
@@ -469,7 +669,8 @@ function subjectOf(id){ return SUBJECTS.filter(s=>s.games.some(g=>g.id===id))[0]
 function gameOf(id){ let r=null; SUBJECTS.forEach(s=>s.games.forEach(g=>{ if(g.id===id) r=g; })); return r; }
 
 /* фильтр тем в хабe: all | pet (только по Петерсон) | plain (обычные) */
-let hubFilter='all';
+let hubFilter='all', hubTopic='all';
+const collapsedSubs={};
 
 /* Как игра устроена — короткая подпись на карточке, чтобы ребёнок
    сразу понял, что надо делать: выбрать, разложить, собрать, обвести. */
@@ -502,12 +703,13 @@ function renderHub(){
     '<span class="badge">Звёздочек: <b>'+state.stars+'</b></span>'+
     '<span class="badge">Сердечек: <b>'+(state.hearts||0)+'</b></span>'+
     '<span class="badge">Наклеек: <b>'+state.stickers.length+'</b></span>'+
-    '<span class="badge">Медалей: <b>'+(state.medals||[]).length+'</b></span>';
+    '<span class="badge">Медалей: <b>'+(state.medals||[]).length+'</b></span>'+
+    (islandList().length?('<span class="badge">🏝 Островков: <b>'+openedCount()+' из '+islandList().length+'</b></span>'):'');
   const bestCount=Object.keys(state.best).length;
   const totalGames=allGames().length;
   $('#hero-summary').innerHTML =
     'Сыграно игр: <b>'+state.grades.length+'</b><br>'+
-    'Игр, где Кира уже получала оценку: <b>'+bestCount+' из '+totalGames+'</b><br>'+
+    'Игр, где '+state.name+' уже получала оценку: <b>'+bestCount+' из '+totalGames+'</b><br>'+
     'Коллекция наклеек: <b>'+state.stickers.length+'</b> (блестящих ✨ '+shinies+', сказочных 👑 '+legends+')<br>'+
     (toChest>0 ? ('До сундучка 🎁: ещё <b>'+toChest+'</b> пятёрк'+(toChest===1?'а':(toChest<5?'и':''))+' — он откроется сам')
                : 'Сундучок 🎁 как раз открылся!')+
@@ -526,32 +728,43 @@ function renderHub(){
     F.map(f=>'<button type="button" class="hf'+(hubFilter===f[0]?' on':'')+'" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
   box.appendChild(bar);
   bar.addEventListener('click',e=>{ const b=e.target.closest('.hf'); if(!b) return; hubFilter=b.dataset.f; renderHub(); });
+  const tbar=document.createElement('div'); tbar.className='hub-topics';
+  tbar.innerHTML='<button type="button" class="ht'+(hubTopic==='all'?' on':'')+'" data-t="all">🌈 Все темы</button>'+
+    SUBJECTS.map(s=>'<button type="button" class="ht'+(hubTopic===s.id?' on':'')+'" data-t="'+s.id+'">'+s.emoji+' '+s.title+'</button>').join('');
+  box.appendChild(tbar);
+  tbar.addEventListener('click',e=>{ const b=e.target.closest('.ht'); if(!b) return; hubTopic=b.dataset.t; renderHub(); });
   SUBJECTS.forEach(sub=>{
+    if(hubTopic!=='all' && sub.id!==hubTopic) return;
     const shown=sub.games.filter(g=>hubFilter==='all'?true:(hubFilter==='pet'?!!g.pet:!g.pet));
     if(!shown.length) return;
     const petN=sub.games.filter(g=>g.pet).length;
     const played=sub.games.filter(g=>state.best[g.id]).length;
     const pct=Math.round(played/sub.games.length*100);
     const sec=document.createElement('section');
-    sec.className='subject'; sec.style.setProperty('--c',sub.color);
+    const isCol=(hubTopic==='all' && !!collapsedSubs[sub.id]);
+    sec.className='subject'+(isCol?' collapsed':''); sec.style.setProperty('--c',sub.color);
     const h=document.createElement('h2');
     h.innerHTML='<span class="s-emoji">'+sub.emoji+'</span><span class="s-title">'+sub.title+'</span>'+
       (petN?'<span class="s-pet" title="Игр по методике Л. Г. Петерсон в этой теме">👣 '+petN+'</span>':'')+
       '<span class="s-progress"><span class="s-bar" style="width:'+Math.max(4,pct)+'%"></span>'+
-      '<span class="s-bar-txt">'+played+' / '+sub.games.length+'</span></span>';
+      '<span class="s-bar-txt">'+played+' / '+sub.games.length+'</span></span>'+
+      (hubTopic==='all'?'<span class="s-toggle" title="Свернуть или развернуть">▾</span>':'');
+    if(hubTopic==='all'){
+      h.addEventListener('click',()=>{ collapsedSubs[sub.id]=!collapsedSubs[sub.id]; sec.classList.toggle('collapsed', collapsedSubs[sub.id]); });
+    }
     const d=document.createElement('p'); d.className='subject-desc'; d.textContent=sub.desc;
     const grid=document.createElement('div'); grid.className='games';
     shown.forEach(g=>{
       const b=state.best[g.id];
       const card=document.createElement('button');
       card.className='game-card'+(g.id===dailyId?' daily-hot':'')+(g.pet?' pet-card':''); card.type='button';
+      if(g.book) card.title='📚 '+g.book;
       card.innerHTML=
         '<span class="g-emoji">'+g.emoji+'</span>'+
         (g.pet?'<span class="g-pet">👣 по Петерсон</span>':'')+
         '<span class="g-kind">'+kindHint(g.kind)+'</span>'+
         '<span class="g-title">'+g.title+'</span>'+
         '<span class="g-desc">'+kidDesc(g)+'</span>'+
-        '<span class="g-book">📚 '+g.book+'</span>'+
         '<span class="g-foot">'+
           '<span class="mini-grade '+(b?('g'+b.grade):'none')+'">'+(b?b.grade:'?')+'</span>'+
           '<span class="mini-stars">'+(b?('⭐'.repeat(Math.min(5,b.stars||0))):'ещё не играла')+'</span>'+
@@ -563,6 +776,224 @@ function renderHub(){
     box.appendChild(sec);
   });
 }
+
+/* ------------------------------ путешествие по архипелагу ------------------------------ */
+/* Островок = подборка из 5 разных заданий (из разных тем, чтобы плавание было разным).
+   Все 5 заданий островка имеют оценку в дневнике — островок открыт, парусник плывёт дальше.
+   Открытые островки можно проходить ещё раз; закрытые — только после предыдущего.
+   Данные островков лежат в islands.js. */
+function islandList(){ return (typeof ISLANDS!=='undefined' && ISLANDS) ? ISLANDS : []; }
+function islandIndex(isl){ const l=islandList(); for(let i=0;i<l.length;i++){ if(l[i]===isl||l[i].id===(isl&&isl.id)) return i; } return -1; }
+function islandOf(gameId){ return islandList().filter(isl=>isl.tasks.indexOf(gameId)>=0)[0]||null; }
+function islandTaskList(isl){
+  return isl.tasks.map(id=>{ const g=gameOf(id); return g ? {id:id, g:g, sub:subjectOf(id)} : null; }).filter(Boolean);
+}
+function islandDone(isl){ const b=state.best||{}; return isl.tasks.filter(id=>!!b[id]).length; }
+function isOpenedIsland(isl){ return islandDone(isl)>=isl.tasks.length; }
+function openedCount(){ return islandList().filter(isOpenedIsland).length; }
+/* то же самое для произвольного сохранения — нужно медалям */
+function isOpenedFor(s, isl){ const b=(s&&s.best)||{}; return isl.tasks.every(id=>!!b[id]); }
+function openedCountFor(s){ return islandList().filter(isl=>isOpenedFor(s,isl)).length; }
+function isUnlockedIdx(i){ return i<=0 || isOpenedIsland(islandList()[i-1]); }
+function nextIsland(){ const l=islandList(); for(let i=0;i<l.length;i++){ if(!isOpenedIsland(l[i])) return {isl:l[i], idx:i}; } return null; }
+function nextTaskOfIsland(isl){ return islandTaskList(isl).filter(t=>!((state.best||{})[t.id]))[0]||null; }
+function focusIslandIdx(){
+  const l=islandList(); if(!l.length) return -1;
+  const f=(state.journey&&state.journey.focus)||'';
+  if(f){ for(let i=0;i<l.length;i++){ if(l[i].id===f && isUnlockedIdx(i)) return i; } }
+  const n=nextIsland(); return n ? n.idx : l.length-1;
+}
+function setFocusIsland(id){ state.journey=state.journey||{focus:'',awarded:[]}; state.journey.focus=id; save(); }
+function journeyTasksTotal(){ return islandList().reduce((a,isl)=>a+isl.tasks.length,0); }
+function journeyTasksDone(){ return islandList().reduce((a,isl)=>a+islandDone(isl),0); }
+function pluralIsle(n){ return (n%10===1 && n%100!==11) ? 'островок' : ((n%10>=2&&n%10<=4 && !(n%100>=12&&n%100<=14)) ? 'островка' : 'островков'); }
+
+/* приз за открытый островок (он же даёт наклейку каждые три островка) */
+function awardIsland(idx, isl){
+  const rw = (typeof islandPrize==='function') ? islandPrize(idx, isl)
+             : Object.assign({stars:6,hearts:2,xp:12}, isl.reward||{});
+  state.stars=(state.stars||0)+(rw.stars||0);
+  state.hearts=(state.hearts||0)+(rw.hearts||0);
+  if(rw.sticker){
+    state.stickers=state.stickers||[];
+    const pool=(typeof JOURNEY_STICKERS!=='undefined'&&JOURNEY_STICKERS.length)?JOURNEY_STICKERS:STICKERS;
+    state.stickers.push({ e:pick(pool), tier:rw.sticker });
+  }
+  addXp(rw.xp||12);
+  save();
+  return rw;
+}
+
+/* вызывается после каждого сыгранного круга: открылся ли островок? */
+function journeyAfterRound(R){
+  const l=islandList(); if(!l.length || !R || !R.game) return null;
+  const isl = (R.island ? l.filter(x=>x.id===R.island)[0] : null) || islandOf(R.game.id);
+  if(!isl) return null;
+  const idx=islandIndex(isl), done=islandDone(isl), total=isl.tasks.length;
+  const openedNow = done>=total;
+  state.journey=state.journey||{focus:'',awarded:[]};
+  let awarded=false, rw=null;
+  if(openedNow && state.journey.awarded.indexOf(isl.id)<0){
+    state.journey.awarded.push(isl.id);
+    rw=awardIsland(idx, isl);
+    awarded=true;
+  }
+  return {isl:isl, idx:idx, done:done, total:total, openedNow:openedNow, awarded:awarded, prize:rw,
+          next:nextTaskOfIsland(isl), nextIsl:(l[idx+1]||null)};
+}
+
+/* пятишаговый «камешковый» путь по островку */
+function islandDots(done, total){
+  let out='';
+  for(let i=0;i<total;i++) out+='<span class="jd'+(i<done?' on':'')+'">'+(i<done?'⚓':'·')+'</span>';
+  return '<span class="jdots">'+out+'</span>';
+}
+
+/* последний круг, сыгранный «по маршруту» — нужен кнопке в модалке оценки */
+let lastJourney=null;
+function celebrateIsland(isl){
+  confetti(190); sndFanfare(); sparkleBurst(16); setMood('🥳');
+  toast('Островок «'+isl.name+'» открыт!', isl.emoji, 'chest');
+  speakLater(fmt('Новый островок открыт! Плывём дальше, {name}!'));
+}
+
+function renderJourney(){
+  const l=islandList();
+  if(!l.length) return;
+  const opened=openedCount(), totalT=journeyTasksTotal(), doneT=journeyTasksDone();
+  const jt=$('#j-title'); if(jt) jt.textContent=state.name+' плывёт по архипелагу';
+  const js=$('#j-sub');
+  if(js) js.textContent = opened>=l.length
+    ? 'Весь архипелаг открыт! Можешь плавать по любому островку ещё раз — маяк светит тебе 👑'
+    : 'Пять заданий — и островок открыт. Заплыви на все '+l.length+' островков!';
+  const jo=$('#j-opened'); if(jo) jo.textContent=opened;
+  const jtot=$('#j-total'); if(jtot) jtot.textContent=l.length;
+  const jtk=$('#j-tasks'); if(jtk) jtk.textContent='Заданий: '+doneT+' из '+totalT;
+  const jbar=$('#j-bar'); if(jbar) jbar.style.width=Math.max(2, Math.round(doneT/totalT*100))+'%';
+  const jn=$('#j-note'); if(jn && typeof JOURNEY_NOTE==='string') jn.textContent=JOURNEY_NOTE;
+
+  /* ---------- карта: все островки по порядку ---------- */
+  const map=$('#jmap'); map.innerHTML='';
+  const cur=focusIslandIdx();
+  l.forEach((isl,i)=>{
+    const unlocked=isUnlockedIdx(i), doneI=openedIsledSafe(isl);
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='isle'+(i===cur?' cur':'')+(doneI?' opened':'')+(unlocked?'':' locked');
+    b.style.setProperty('--c', isl.color);
+    const status = doneI ? '⚓ открыт'
+      : unlocked ? (islandDone(isl)+' из '+isl.tasks.length)
+      : '🔒 после №'+i;
+    b.innerHTML='<span class="isle-num">'+(i+1)+'</span>'+
+      '<span class="isle-e">'+(unlocked?isl.emoji:'🔒')+'</span>'+
+      '<span class="isle-name">'+isl.name+'</span>'+
+      '<span class="isle-status">'+status+'</span>'+
+      (i===cur?'<span class="isle-boat">⛵</span>':'');
+    if(!unlocked) b.disabled=true;
+    b.addEventListener('click',()=>{ setFocusIsland(isl.id); renderJourney(); });
+    map.appendChild(b);
+  });
+
+  /* ---------- островок: пять заданий-камешков ---------- */
+  const isl=l[cur], box=$('#jisland'); box.innerHTML='';
+  const sec=document.createElement('section');
+  sec.className='island'+(openedIsledSafe(isl)?' is-open':'');
+  sec.style.setProperty('--c', isl.color);
+  const dn=islandDone(isl), tt=isl.tasks.length, left=tt-dn;
+  const head=document.createElement('div'); head.className='island-head';
+  head.innerHTML=
+    '<div class="island-emoji">'+isl.emoji+'</div>'+
+    '<div class="island-who"><h2>'+isl.name+' <small>островок №'+(cur+1)+' из '+l.length+'</small></h2>'+
+      '<p class="island-story">'+isl.story+'</p>'+
+      '<div class="island-meter">'+islandDots(dn,tt)+
+        '<span class="island-meter-txt">'+(openedIsledSafe(isl)
+          ? 'Островок открыт! Все '+tt+' задания пройдены.'
+          : (left+' '+pluralTask(left)+' до открытия островка'))+
+      '</span></div></div>';
+  sec.appendChild(head);
+
+  const stones=document.createElement('div'); stones.className='stones';
+  islandTaskList(isl).forEach((t,i)=>{
+    const b=state.best[t.id];
+    const c=document.createElement('button');
+    c.type='button'; c.className='stone'+(b?' done':' todo');
+    if(t.g.pet) c.classList.add('pet-card');
+    c.innerHTML=
+      '<span class="stone-num">'+(i+1)+'</span>'+
+      '<span class="stone-sub">'+t.sub.emoji+' '+t.sub.title+'</span>'+
+      '<span class="stone-e">'+t.g.emoji+'</span>'+
+      '<span class="stone-title">'+t.g.title+'</span>'+
+      '<span class="stone-kind">'+kindHint(t.g.kind)+'</span>'+
+      '<span class="stone-foot"><span class="mini-grade '+(b?('g'+b.grade):'none')+'">'+(b?b.grade:'?')+'</span>'+
+      '<span class="stone-go">'+(b?'плыть ещё раз ▶':'⛵ плыть сюда')+'</span></span>';
+    c.addEventListener('click',()=>{ ac(); setFocusIsland(isl.id); startGame(t.sub, t.g, isl.id); });
+    stones.appendChild(c);
+  });
+  sec.appendChild(stones);
+
+  const cta=document.createElement('div'); cta.className='island-cta';
+  const nt=nextTaskOfIsland(isl);
+  if(nt){
+    const go=document.createElement('button'); go.type='button'; go.className='btn primary big';
+    go.textContent='⛵ Продолжить плавание: '+nt.g.title;
+    go.addEventListener('click',()=>{ ac(); setFocusIsland(isl.id); startGame(nt.sub, nt.g, isl.id); });
+    cta.appendChild(go);
+  } else if(isl && l[cur+1]){
+    const nx=l[cur+1];
+    const go=document.createElement('button'); go.type='button'; go.className='btn primary big';
+    go.textContent='🏝 Островок открыт! Плывём к «'+nx.name+'»';
+    go.addEventListener('click',()=>{ ac(); setFocusIsland(nx.id); renderJourney(); });
+    cta.appendChild(go);
+  } else {
+    const fin=document.createElement('div'); fin.className='island-fin';
+    fin.innerHTML='👑 Весь архипелаг открыт! '+state.name+' — настоящая путешественница-отличница.';
+    cta.appendChild(fin);
+  }
+  const back=document.createElement('button'); back.type='button'; back.className='btn ghost';
+  back.textContent='🏠 Все игры списком';
+  back.addEventListener('click',()=>{ ac(); renderHub(); showView('hub'); });
+  cta.appendChild(back);
+  sec.appendChild(cta);
+  box.appendChild(sec);
+
+  renderJourneyTable();
+}
+/* страховка: островок «открыт» считается по дневнику */
+function openedIsledSafe(isl){ try{ return isOpenedIsland(isl); }catch(e){ return false; } }
+function pluralTask(n){ return (n%10===1&&n%100!==11)?'задание':((n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14))?'задания':'заданий'); }
+
+/* таблица для взрослых: какой островок и какие 5 заданий в нём */
+function renderJourneyTable(){
+  const t=$('#j-table'); if(!t) return;
+  const l=islandList();
+  t.innerHTML='<tr><th>№</th><th>Островок</th><th>Пять заданий</th><th>Состояние</th></tr>'+
+    l.map((isl,i)=>{
+      const names=islandTaskList(isl).map(x=>x.sub.emoji+' '+x.g.title).join(' · ');
+      const st=isOpenedIsland(isl)?'⚓ открыт':(isUnlockedIdx(i)?(islandDone(isl)+' из '+isl.tasks.length):'🔒 закрыт');
+      return '<tr><td>'+(i+1)+'</td><td>'+isl.emoji+' '+isl.name+'</td><td>'+names+'</td><td>'+st+'</td></tr>';
+    }).join('');
+}
+
+/* паспорт путешественника в дневнике */
+function renderPassport(){
+  const el=$('#passport'); if(!el) return;
+  const l=islandList();
+  if(!l.length){ el.innerHTML='<div class="sticker-empty">Карта островков ещё не готова.</div>'; return; }
+  el.innerHTML='<div class="pp-row">'+l.map((isl,i)=>{
+    const done=isOpenedIsland(isl);
+    return '<div class="pp'+(done?' got':'')+'" title="'+isl.story+'">'+
+      '<span class="pp-e">'+(done?isl.emoji:'🔒')+'</span>'+
+      '<span class="pp-t">'+isl.name+'</span>'+
+      '<span class="pp-s">'+(done?'⚓ открыт':(islandDone(isl)+' / '+isl.tasks.length))+'</span></div>';
+  }).join('')+'</div>';
+}
+
+/* привал: зарядка и глазки доступны прямо с карты, в маршрут не входят */
+(function wireJourneyPrivals(){
+  const bw=$('#j-warmup'), be=$('#j-eyes');
+  if(bw) bw.addEventListener('click',()=>{ ac(); const g=gameOf('warmup'); if(g) startGame(subjectOf('warmup'), g); });
+  if(be) be.addEventListener('click',()=>{ ac(); const g=gameOf('eyes'); if(g) startGame(subjectOf('eyes'), g); });
+})();
 
 /* ------------------------------ генераторы заданий ------------------------------ */
 const GEN={};
@@ -914,15 +1345,41 @@ GEN['health.eyes']=function(){
 /* ------------------------------ раунд ------------------------------ */
 let R=null;
 const QUESTIONS=5;
+function clearRoundTimer(){ if(R && R._timer){ clearTimeout(R._timer); R._timer=null; } }
+function isAudioPlaying(){
+  if(curNeural && !curNeural.paused && !curNeural.ended) return true;
+  if(curClipAudio && !curClipAudio.paused && !curClipAudio.ended) return true;
+  try{ if(('speechSynthesis' in window) && window.speechSynthesis.speaking) return true; }catch(e){}
+  return false;
+}
+function afterSpeech(cb, minMs){
+  clearRoundTimer();
+  const start=Date.now(), minDelay=minMs||900, maxWait=3800;
+  const check=()=>{
+    if(!R || R.finished) return;
+    const elapsed=Date.now()-start;
+    if(elapsed>=maxWait || (elapsed>=minDelay && !isAudioPlaying())){
+      R._timer=setTimeout(()=>{ if(R && !R.finished) cb(); }, elapsed>=maxWait? 0 : 180);
+      return;
+    }
+    R._timer=setTimeout(check, 80);
+  };
+  R._timer=setTimeout(check, minDelay);
+}
 
-function startGame(sub,g){
+function startGame(sub,g,islandId){
+  clearRoundTimer(); stopNeural(); stopClip();
+  $('#stage').onclick=null;
   /* дневное ограничение */
   if(state.day!==todayKey()){ state.day=todayKey(); state.dayRounds=0; save(); }
   if(restPolicy()==='modal' && !state._extra){ showRest(); return; }
 
   const factory = GEN[g.gen] ? GEN[g.gen]() : null;
-  R={ sub:sub, game:g, kind:g.kind, qs:[], i:0, results:[], stars:0, hints:0, perfect:0, got:null, max:QUESTIONS, finished:false };
+  R={ sub:sub, game:g, kind:g.kind, qs:[], i:0, results:[], stars:0, hints:0, perfect:0, got:null, max:QUESTIONS, finished:false, island:islandId||'' };
   $('#game-title').innerHTML=g.emoji+' '+g.title+' <small class="gt-sub">'+(g.pet?('👣 по методике Л. Г. Петерсон · '+sub.title):sub.title)+'</small>';
+  /* если пришли с карты — назад ведём на островок, а не в общий список */
+  const bh=$('#btn-home');
+  if(bh) bh.textContent = islandId ? '← К островку' : '← Все игры';
   setMood('🙂');
 
   if(g.kind==='pairs'){ startPairs(); }
@@ -954,7 +1411,7 @@ function startGame(sub,g){
   showView('game');
 }
 
-$('#btn-home').addEventListener('click',()=>{ stopTrace(); renderHub(); showView('hub'); });
+$('#btn-home').addEventListener('click',()=>{ clearRoundTimer(); stopNeural(); stopClip(); try{ window.speechSynthesis.cancel(); }catch(e){} setSpeakingUI(false); const fromJourney=!!(R&&R.island); if(R) R.finished=true; $('#stage').onclick=null; stopTrace(); if(fromJourney){ renderJourney(); showView('journey'); } else { renderHub(); showView('hub'); } });
 
 function renderProgress(){
   const total = R.kind==='trace'?R.items.length:(R.kind==='pairs'?R.total:R.qs.length);
@@ -963,6 +1420,7 @@ function renderProgress(){
   for(let i=0;i<total;i++){
     let cls='dot';
     if(i<done){ const v=R.results[i]; cls += (v===undefined || v===1) ? ' done' : ' half'; }
+    else if(i===done){ cls += ' cur'; }
     html+='<span class="'+cls+'"></span>';
   }
   $('#progress').innerHTML=html;
@@ -1051,6 +1509,9 @@ function nextQuestion(){
 
 $('#stage').addEventListener('click',e=>{
   if(!R||R.finished) return;
+  if(e.target.closest('.q-stim') && !e.target.closest('button')){
+    const sp=currentSpeak(); if(sp) speak(sp, R.sub && R.sub.id==='read'); return;
+  }
   const opt=e.target.closest('.opt');
   if(opt && R.kind==='choice'){ answerChoice(+opt.dataset.i, opt); return; }
   const bin=e.target.closest('.bin');
@@ -1077,10 +1538,10 @@ function answerChoice(i,el){
     scoreQuestion(q);
     feedback('🎉 '+fmt(pick(PRAISE)),'good');
     say('good', fmt(pick(PRAISE)));
-    setTimeout(nextQuestion, 1250);
+    afterSpeech(nextQuestion, 900);
   } else {
     q._tried=true;
-    el.classList.add('wrong'); sndBad();
+    el.classList.add('wrong','tried-wrong'); sndBad();
     setTimeout(()=>el.classList.remove('wrong'),600);
     if(!q._saidNear){ q._saidNear=true; say('near', fmt(pick(NEAR))); }
     feedback('🤔 '+fmt(pick(NEAR)),'soft'); setMood('🤔');
@@ -1092,7 +1553,7 @@ function answerSort(bin){
   if(bin.dataset.id===q.item.cat){
     bin.classList.add('right'); sndOk(); scoreQuestion(q);
     feedback('🎉 '+fmt(pick(PRAISE)),'good'); say('good', fmt(pick(PRAISE)));
-    setTimeout(nextQuestion,1150);
+    afterSpeech(nextQuestion, 900);
   } else {
     q._tried=true; bin.classList.add('wrong'); sndBad();
     setTimeout(()=>bin.classList.remove('wrong'),600);
@@ -1148,20 +1609,25 @@ function tileAdd(tile){
   R.gotLetters[R.answerGot]=tile.dataset.v;
   R.answerGot++;
   renderAnswerLine(); tone(520+80*R.answerGot,.09,'sine',.1,0);
+  if(R.answerGot<q.answer.length){
+    speak(String(tile.dataset.v||'').toLowerCase());
+  }
   if(R.answerGot===q.answer.length){
     const ok=q.answer.every((L,i)=>R.gotLetters[i]===L);
     if(ok){
+      const line=$('#answer-line'); if(line) line.classList.add('ok');
       sndOk(); scoreQuestion(q);
       feedback('🎉 '+cap(q.answer.join(''))+'! '+fmt(pick(PRAISE)),'good');
       speak(fmt(pick(PRAISE))+' Слово '+q.answer.join('').toLowerCase()+'.');
-      setTimeout(nextWordQuestion,1300);
+      afterSpeech(nextWordQuestion, 1000);
     } else {
       q._tried=true; sndBad();
       const line=$('#answer-line'); if(line) line.classList.add('shake-it');
       setTimeout(()=>{ if(line) line.classList.remove('shake-it'); },500);
       speak(fmt(pick(NEAR)));
       feedback('🤔 '+fmt(pick(NEAR)),'soft'); setMood('🤔');
-      setTimeout(()=>{
+      clearRoundTimer(); R._timer=setTimeout(()=>{
+        if(!R || R.finished) return;
         $$('#stage .tile').forEach(t=>{ t.classList.remove('used'); t.classList.remove('glow'); });
         R.answerGot=0; R.gotLetters=[]; renderAnswerLine();
       },900);
@@ -1173,7 +1639,7 @@ function tileBack(cell){
   const tile=$$('#stage .tile').filter(t=>t.dataset.v===val && t.classList.contains('used')).pop();
   if(tile) tile.classList.remove('used');
   for(let k=i;k<R.answerGot;k++) R.gotLetters[k]=R.gotLetters[k+1];
-  R.answerGot--; renderAnswerLine();
+  R.answerGot--; tone(440,.06,'sine',.07,0); renderAnswerLine();
 }
 /* ---------- pairs (память) ---------- */
 function startPairs(){
@@ -1198,8 +1664,10 @@ function startPairs(){
       R.lock=true;
       const [a,b]=R.open;
       if(R.deck[a]===R.deck[b]){
-        setTimeout(()=>{
-          $$('#stage .card')[a].classList.add('matched'); $$('#stage .card')[b].classList.add('matched');
+        clearRoundTimer(); R._timer=setTimeout(()=>{
+          if(!R || R.finished) return;
+          const cards=$$('#stage .card'); if(!cards[a]||!cards[b]) return;
+          cards[a].classList.add('matched'); cards[b].classList.add('matched');
           R.matched++; sndOk(); R.stars=Math.min(5,n-Math.floor(R.mistakes/3));
           renderRoundStars(); renderProgress(); feedback('Пара! '+R.deck[a],'good');
           R.open=[]; R.lock=false;
@@ -1207,8 +1675,11 @@ function startPairs(){
         },350);
       } else {
         R.mistakes++; sndBad();
-        setTimeout(()=>{ $$('#stage .card')[a].classList.remove('open'); $$('#stage .card')[b].classList.remove('open');
-          R.open=[]; R.lock=false; feedback('Не совпало. Запоминай, где какая карточка.','soft'); },800);
+        clearRoundTimer(); R._timer=setTimeout(()=>{
+          if(!R || R.finished) return;
+          const cards=$$('#stage .card'); if(cards[a]) cards[a].classList.remove('open'); if(cards[b]) cards[b].classList.remove('open');
+          R.open=[]; R.lock=false; feedback('Не совпало. Запоминай, где какая карточка.','soft');
+        },800);
       }
     }
   };
@@ -1250,6 +1721,11 @@ function renderTrace(){
     '<div class="trace-wrap">'+head+
     '<canvas class="trace" id="trace-canvas" width="560" height="300"></canvas>'+
     '<div class="trace-tools">'+
+      '<div class="trace-colors" aria-label="Цвет карандаша">'+
+        ['#2f6fd0','#7a54d6','#2fa84f','#e84a7f'].map(col=>
+          '<button type="button" class="trace-color'+((state.traceColor||'#2f6fd0')===col?' on':'')+'" data-c="'+col+'" style="background:'+col+'" aria-label="Выбрать цвет"></button>'
+        ).join('')+
+      '</div>'+
       '<button class="btn small" id="trace-clear">🧽 Стереть</button>'+
       '<button class="btn primary small" id="trace-done">Готово ✓</button>'+
       '<span class="trace-hint">Веди пальчиком или мышкой по пунктиру, не отрываясь</span>'+
@@ -1287,7 +1763,8 @@ function setupTrace(it){
   const ctx=cv.getContext('2d');
   cv.width=W; cv.height=H;
   T={ cv:cv, ctx:ctx, W:W, H:H, mask:mask, maskCount:maskCount, covered:new Uint8Array(W*H), coveredCount:0,
-      drawn:0, onTrack:0, drawing:false, guide:false, it:it, top:top, bottom:bottom, marginX:marginX, cx:cx };
+      drawn:0, onTrack:0, drawing:false, guide:false, color:(state.traceColor||'#2f6fd0'),
+      it:it, top:top, bottom:bottom, marginX:marginX, cx:cx };
   paintTraceBase();
   drawGuide();
 
@@ -1297,12 +1774,29 @@ function setupTrace(it){
     return { x:cxp*(W/r.width), y:cyp*(H/r.height) }; };
 
   const down=e=>{ e.preventDefault(); ac(); T.drawing=true; const p=toXY(e); T.last=p; mark(p); strokeTo(p,p); };
-  const move=e=>{ if(!T.drawing) return; e.preventDefault(); const p=toXY(e); strokeTo(T.last,p); mark(p); T.last=p; };
+  const move=e=>{
+    if(!T.drawing) return;
+    e.preventDefault();
+    const p=toXY(e);
+    strokeTo(T.last,p);
+    const dist=Math.hypot(p.x-T.last.x, p.y-T.last.y);
+    const steps=Math.max(1, Math.ceil(dist/4));
+    for(let s=1; s<=steps; s++){
+      mark({ x:T.last.x+(p.x-T.last.x)*s/steps, y:T.last.y+(p.y-T.last.y)*s/steps });
+    }
+    T.last=p;
+  };
   const up=()=>{ T.drawing=false; };
   cv.addEventListener('pointerdown',down);
   cv.addEventListener('pointermove',move);
+  cv.addEventListener('pointercancel',up);
   window.addEventListener('pointerup',up);
-  T.off=[[cv,'pointerdown',down],[cv,'pointermove',move],[window,'pointerup',up]];
+  window.addEventListener('pointercancel',up);
+  T.off=[[cv,'pointerdown',down],[cv,'pointermove',move],[cv,'pointercancel',up],[window,'pointerup',up],[window,'pointercancel',up]];
+  $$('.trace-color').forEach(btn=>btn.addEventListener('click',()=>{
+    T.color=btn.dataset.c; state.traceColor=T.color; save();
+    $$('.trace-color').forEach(b=>b.classList.toggle('on', b===btn));
+  }));
   $('#trace-clear').onclick=()=>{ paintTraceBase(); drawGuide(); T.covered=new Uint8Array(W*H); T.coveredCount=0; T.drawn=0; T.onTrack=0; };
   $('#trace-done').onclick=()=>gradeTrace();
 }
@@ -1330,7 +1824,7 @@ function paintTraceBase(){
 }
 function drawGuide(){
   if(!T) return;
-  const {ctx,W,mask,maskCount,it}=T;
+  const {ctx,W,mask,it,top,bottom,marginX}=T;
   if(it.kind==='write'){ return; }
   ctx.fillStyle='#c8c3d9';
   const step = it.kind==='path'?11:7;
@@ -1338,6 +1832,15 @@ function drawGuide(){
     for(let x=0;x<W;x+=step){
       if(mask[y*W+x]){ ctx.beginPath(); ctx.arc(x,y,2.1,0,6.283); ctx.fill(); }
     }
+  }
+  /* зелёная точка-маячок, откуда удобнее начинать вести узор */
+  if(it.kind==='path'){
+    const x0=marginX+30, mid=(top+bottom)/2;
+    const y0 = it.id==='wave'?mid : (it.id==='zigzag'?top+18 : bottom-24);
+    ctx.save();
+    ctx.fillStyle='#2fa84f'; ctx.beginPath(); ctx.arc(x0,y0,7,0,6.283); ctx.fill();
+    ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.stroke();
+    ctx.restore();
   }
   T.guide=true;
 }
@@ -1357,7 +1860,7 @@ function drawGuideSoft(){
 }
 function strokeTo(a,b){
   const {ctx}=T;
-  ctx.strokeStyle='#2f6fd0'; ctx.lineWidth=9; ctx.lineCap='round'; ctx.lineJoin='round';
+  ctx.strokeStyle=(T&&T.color)||'#2f6fd0'; ctx.lineWidth=9; ctx.lineCap='round'; ctx.lineJoin='round';
   ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
 }
 function mark(p){
@@ -1416,11 +1919,11 @@ function gradeTrace(){
   renderProgress(); renderRoundStars(); updateHeaderStats();
   stopTrace();
   T=null;
-  setTimeout(()=>{
+  afterSpeech(()=>{
     R.idx++;
     if(R.idx>=R.items.length) finishRound();
     else renderTrace();
-  },1300);
+  }, 950);
 }
 function stopTrace(){
   if(!T||!T.off) return;
@@ -1538,7 +2041,10 @@ const MEDALS=[
   {id:'pet',      e:'👣', t:'По ступенькам Петерсон',d:'Игра по методике Петерсон: оценка 4 или 5', tier:'rare',   ok:s=>s.grades.some(g=>g.pet && g.grade>=4)},
   {id:'sport',    e:'🤸', t:'Зарядка-чемпион',       d:'Сыграны зарядка или гимнастика для глазок', tier:'common', ok:s=>playedSubject(s,'health',3)},
   {id:'allthemes',e:'🌈', t:'Все темы сыграны',      d:'Кира сыграла во всех разделах',             tier:'legend', ok:s=>SUBJECTS.every(sub=>playedSubject(s,sub.id,1))},
-  {id:'top',      e:'👑', t:'Почти первоклассница',  d:'Достигла верхнего уровня',                  tier:'legend', ok:s=>levelInfo().cur.xp>=LEVELS[LEVELS.length-1].xp}
+  {id:'isle1',  e:'⛵', t:'Первый островок',      d:'Открыт первый островок архипелага',        tier:'common', ok:s=>openedCountFor(s)>=1},
+  {id:'isle5',  e:'🗺', t:'Пять островков',       d:'Открыто 5 островков маршрута',             tier:'rare',   ok:s=>openedCountFor(s)>=5},
+  {id:'isleAll',e:'🏝️', t:'Весь архипелаг',      d:'Открыты все островки маршрута',            tier:'legend', ok:s=>islandList().length>0 && openedCountFor(s)>=islandList().length},
+  {id:'top',    e:'👑', t:'Почти первоклассница',  d:'Достигла верхнего уровня',                  tier:'legend', ok:s=>levelInfo().cur.xp>=LEVELS[LEVELS.length-1].xp}
 ];
 function medalById(id){ return MEDALS.filter(m=>m.id===id)[0]; }
 function checkMedals(){
@@ -1555,7 +2061,9 @@ function celebrateMedals(list){
   if(!list.length) return;
   list.forEach(m=> toast('Новая медаль: '+m.t+' — '+m.d, m.e, 'medal'));
   confetti(80); sndFanfare(); setMood('🥳');
-  speak('Кира получила новую медаль: '+list[0].t+'! Поздравляем, '+state.name+'!');
+  /* фраза — одна и та же всегда: нейро-голос знает её наизусть,
+     название медали Кира читает в подсказке и на полке */
+  speakLater(fmt('Новая медаль! Поздравляем, {name}!'));
 }
 
 /* ------------------------------ итог раунда ------------------------------ */
@@ -1593,6 +2101,8 @@ function finishRound(preset){
   if(state.day!==todayKey()){ state.day=todayKey(); state.dayRounds=0; }
   state.dayRounds++; state._extra=false;
   bumpStreak(); addXp(xpForGrade(grade, R.stars)); checkDaily(grade);
+  /* архипелаг: возможно, этим кругом закрылся островок (считаем и из «Игр», и с карты) */
+  const jr = journeyAfterRound(R);
   const newMedals = checkMedals();
   save(); updateHeaderStats();
 
@@ -1614,13 +2124,13 @@ function finishRound(preset){
     $('#res-title').textContent = 'Четвёрка! Молодец, '+state.name+'!';
     $('#res-text').textContent = 'Хороший результат: до пятёрки всего один-два верных ответа. Ты уже очень близко!';
     confetti(70); tone(659,.2,'sine',.15,0); tone(880,.22,'sine',.13,.15); setMood('😃');
-    say('four', 'Кира получила четвёрку! Молодец! Ещё чуть-чуть старания, и будет пятёрка.');
+    say('four', state.name+' получила четвёрку! Молодец! Ещё чуть-чуть старания, и будет пятёрка.');
   } else {
     $('#res-title').textContent = 'Тройка — и это уже успех!';
-    $('#res-text').textContent = 'Кира старалась и не бросила задание — за это '+hearts+' сердечка 💗 в копилку. '+
+    $('#res-text').textContent = state.name+' старалась и не бросила задание — за это '+hearts+' сердечка 💗 в копилку. '+
       'Давай повторим это же: в следующий раз получится больше. Ошибки — это нормально, так учатся все.';
     tone(523,.18,'sine',.12,0); tone(659,.2,'sine',.11,.14); setMood('😊');
-    say('three', 'Тройка, но Кира большая молодец, что старалась. Давай повторим, и будет пятёрка!');
+    say('three', 'Тройка, но '+state.name+' большая молодец, что старалась. Давай повторим, и будет пятёрка!');
   }
   $('#res-stars').innerHTML = '⭐'.repeat(Math.min(5,R.stars)) + (hearts ? ' ' + '💗'.repeat(hearts) : '');
   const stEl=$('#res-sticker');
@@ -1645,11 +2155,56 @@ function finishRound(preset){
     mdEl.innerHTML=newMedals.map(m=>'<span class="medal-mini got'+(m.tier==='legend'?' legend':'')+'" title="'+m.d+'">'+m.e+' '+m.t+'</span>').join('');
     celebrateMedals(newMedals);
   } else mdEl.innerHTML='';
+  /* ---------- островок: сколько заданий пройдено и открылся ли он ---------- */
+  const jEl=$('#res-journey'), jGo=$('#res-journey-go'), nxBtn=$('#res-next');
+  lastJourney = jr || null;
+  if(jr){
+    const isl=jr.isl;
+    if(jr.awarded && jr.prize){
+      jEl.innerHTML='<div class="rj-open">'+isl.emoji+' <b>Островок «'+isl.name+'» открыт!</b> Все '+jr.total+' заданий пройдены.'+
+        '<span class="rj-prize">Приз путешественника: +'+jr.prize.stars+' ⭐ · +'+jr.prize.hearts+' 💗 · +'+jr.prize.xp+' XP'+
+        (jr.prize.sticker?(' · '+TIER_NAME[jr.prize.sticker]):'')+'</span></div>'+
+        '<div class="rj-dots">'+islandDots(jr.done, jr.total)+'</div>';
+    } else {
+      const left=jr.total-jr.done;
+      jEl.innerHTML='<div class="rj-run">'+isl.emoji+' Островок «'+isl.name+'»: '+jr.done+' из '+jr.total+' '+
+        islandDots(jr.done, jr.total)+
+        '<span class="rj-prize">Ещё '+left+' '+pluralTask(left)+' — и островок откроется, а за ним следующий.</span></div>';
+    }
+    jEl.classList.remove('hidden');
+    if(jr.next){
+      jGo.classList.remove('hidden');
+      jGo.textContent='➡ Следующее задание островка: '+jr.next.g.title;
+    } else if(jr.nextIsl){
+      jGo.classList.remove('hidden');
+      jGo.textContent='🏝 К следующему островку: '+jr.nextIsl.name;
+    } else {
+      jGo.classList.add('hidden');
+    }
+    if(nxBtn) nxBtn.textContent='🗺 К карте плавания';
+    if(jr.awarded) setTimeout(()=>{ celebrateIsland(jr.isl); }, 900);
+  } else {
+    jEl.classList.add('hidden'); jEl.innerHTML='';
+    jGo.classList.add('hidden');
+    if(nxBtn) nxBtn.textContent='Другая игра';
+  }
   $('#result').classList.remove('hidden');
   R._lastGrade=grade;
 }
 $('#res-close').addEventListener('click',()=>{ closeResult(); renderDiary(); showView('diary'); afterResultRest(); });
-$('#res-next').addEventListener('click',()=>{ closeResult(); renderHub(); showView('hub'); afterResultRest(); });
+$('#res-next').addEventListener('click',()=>{
+  closeResult();
+  if(R && R.island){ renderJourney(); showView('journey'); }
+  else { renderHub(); showView('hub'); }
+  afterResultRest();
+});
+$('#res-journey-go').addEventListener('click',()=>{
+  const jr=lastJourney; if(!jr) return;
+  ac(); closeResult();
+  if(jr.next){ setFocusIsland(jr.isl.id); startGame(jr.next.sub, jr.next.g, jr.isl.id); return; }
+  if(jr.nextIsl){ setFocusIsland(jr.nextIsl.id); renderJourney(); showView('journey'); }
+  else { renderJourney(); showView('journey'); }
+});
 $('#res-again').addEventListener('click',()=>{ const sub=R.sub,g=R.game; closeResult(); startGame(sub,g); });
 function closeResult(){ $('#result').classList.add('hidden'); }
 /* что делать, когда сыграно 4 игры: показать окно отдыха или не мешать вовсе */
@@ -1664,7 +2219,7 @@ function afterResultRest(){
 $('#btn-sound').addEventListener('click',()=>{
   state.sound=!state.sound; save(); paintSoundBtn();
   if(state.sound){ ac(); sndStar(); speak('Звук включён. Учимся дальше, '+state.name+'!'); }
-  else { try{ window.speechSynthesis.cancel(); }catch(e){} }
+  else { stopNeural(); setSpeakingUI(false); try{ window.speechSynthesis.cancel(); }catch(e){} }
 });
 function paintSoundBtn(){ $('#btn-sound').textContent = state.sound?'🔊 Звук вкл.':'🔇 Звук выкл.'; }
 
@@ -1677,8 +2232,14 @@ function showRest(){
   $('#rest').classList.remove('hidden');
   say('rest', 'Хватит играть, глазкам нужен отдых. Завтра будет ещё больше пятёрок!');
 }
-$('#rest-ok').addEventListener('click',()=>{ $('#rest').classList.add('hidden'); renderHub(); showView('hub'); });
-$('#rest-more').addEventListener('click',()=>{ state._extra=true; $('#rest').classList.add('hidden'); renderHub(); showView('hub'); });
+/* окно отдыха не выбрасывает ребёнка с карты плавания: возвращаем туда, откуда он плыл */
+function afterRestWhere(){
+  const j=$('#view-journey');
+  if((j && j.classList.contains('active')) || (R && R.island)){ renderJourney(); showView('journey'); }
+  else { renderHub(); showView('hub'); }
+}
+$('#rest-ok').addEventListener('click',()=>{ $('#rest').classList.add('hidden'); afterRestWhere(); });
+$('#rest-more').addEventListener('click',()=>{ state._extra=true; $('#rest').classList.add('hidden'); afterRestWhere(); });
 
 /* ------------------------------ дневник ------------------------------ */
 function updateHeaderStats(){
@@ -1734,6 +2295,7 @@ function renderDiary(){
     stat((state.medals||[]).length+' из '+MEDALS.length,'медалей 🏆','sky')+
     stat(avg,'средняя оценка');
   medalShelf($('#medal-shelf'), false);
+  renderPassport();
   const wall=$('#sticker-wall');
   const groups=stickerGroups();
   wall.innerHTML = groups ||
@@ -1750,7 +2312,13 @@ function stat(v,l,cls){
   return '<div class="stat'+(cls?(' '+cls):'')+'"><div class="stat-val">'+v+'</div><div class="stat-lbl">'+l+'</div></div>';
 }
 $('#btn-print').addEventListener('click',()=>{ renderDiary(); showView('diary'); setTimeout(()=>window.print(),250); });
+function parentLock(){
+  const a=2+rnd(7), b=2+rnd(7);
+  const ans=prompt('Проверка для взрослых: сколько будет '+a+' + '+b+'?');
+  return ans!==null && Number(String(ans).trim())===(a+b);
+}
 $('#btn-clear-diary').addEventListener('click',()=>{
+  if(!parentLock()) return;
   if(!confirm('Удалить все оценки, наклейки, сердечки и медали? Звёздочки и уровень тоже обнулятся.')) return;
   state.grades=[]; state.stickers=[]; state.best={}; state.stars=0; state.hearts=0;
   state.medals=[]; state.chestN=0; state.chestOpens=0;
@@ -1769,6 +2337,7 @@ function renderAdults(){
   if(limitLbl) limitLbl.previousElementSibling.style.opacity = (state.restNag===false)?'.62':'1';
   $('#set-foreign').checked=!!state.speakForeign;
   $('#set-sparkle').checked=!!state.sparkles;
+  fillNeuralList();
   fillVoiceList();
   paintClipList();
   const rl=$('#set-rate'); if(rl) rl.value=Number(state.voiceRate)||0.93;
@@ -1799,7 +2368,36 @@ function renderAdults(){
   sk.querySelectorAll('input').forEach(inp=>inp.addEventListener('change',()=>{
     state.skills[inp.dataset.i]=inp.checked; save();
   }));
+  /* что сайт не смог озвучить нейро-голосом — это видно только из практики */
+  const mi=$('#miss-info');
+  if(mi){
+    const miss=audioMissList();
+    mi.innerHTML = !miss.length
+      ? 'Пока всё, что звучало на этом устройстве, найдено в нейро-озвучке 🎙 Ни одна фраза не пропала.'
+      : ('Сайт не нашёл нейро-запись для <b>'+miss.length+'</b> фраз(ы). Такие фразы звучат запасным голосом браузера, '
+         +'а если русского голоса на устройстве нет — молчат (вот откуда «пропадают слова»). '+
+         'Скачайте список, положите файл в <b>tools/extra_phrases.txt</b> и запустите <b>python tools/generate_audio.py</b> — '
+        +'эти фразы будут озвучены нейро-голосом.');
+  }
 }
+(function wireAudioMiss(){
+  const be=$('#btn-miss-export');
+  if(be) be.addEventListener('click',()=>{
+    const list=audioMissList();
+    if(!list.length){ toast('Пропущенных фраз нет — озвучка полная 🎙', '✅'); return; }
+    const txt='# фразы, которые сайт не нашёл в нейро-озвучке (сгенерировано сайтом)\n'+list.map(m=>m.t).join('\n');
+    try{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));
+      a.download='extra_phrases.txt';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+      toast('Скачали '+list.length+' фраз(ы) — положите файл в tools/extra_phrases.txt', '⬇');
+    }catch(e){ toast('Не удалось скачать список', '⚠️'); }
+  });
+  const bc=$('#btn-miss-clear');
+  if(bc) bc.addEventListener('click',()=>{ state.audioMiss=[]; save(); renderAdults(); toast('Список пропусков очищен', '🧹'); });
+})();
 $('#set-name').addEventListener('input',e=>{
   state.name=(e.target.value||'Кира').trim()||'Кира';
   $('#kid-name-top').textContent=state.name; $('#kid-name-hero').textContent=state.name; save();
@@ -1863,7 +2461,38 @@ $('#btn-voice-test').addEventListener('click',()=>{
     setTimeout(()=>{ $('#voice-info').textContent=voiceInfoText(); }, 900);
   });
 })();
+const btnExp=$('#btn-export'), btnImp=$('#btn-import'), impFile=$('#import-file');
+if(btnExp) btnExp.addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='kira-progress-'+todayKey()+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  toast('Резервная копия сохранена','💾','');
+});
+if(btnImp && impFile){
+  btnImp.addEventListener('click',()=>impFile.click());
+  impFile.addEventListener('change',e=>{
+    const f=e.target.files && e.target.files[0]; if(!f) return;
+    const fr=new FileReader();
+    fr.onload=()=>{
+      try{
+        const parsed=JSON.parse(String(fr.result||''));
+        if(!parsed || typeof parsed!=='object' || Array.isArray(parsed)) throw new Error('Неверный формат');
+        const st=Object.assign({},DEF,parsed);
+        st.ui=Object.assign({theme:'auto', fs:1}, parsed.ui||{});
+        migrate(st);
+        state=st; save(); applyUI(); updateHeaderStats(); paintLevel(); renderAdults(); renderDiary(); renderHub();
+        toast('Прогресс восстановлен!','📂','medal');
+      }catch(err){ alert('Не удалось прочитать файл резервной копии: '+err.message); }
+    };
+    fr.readAsText(f);
+    impFile.value='';
+  });
+}
 $('#btn-reset').addEventListener('click',()=>{
+  if(!parentLock()) return;
   if(!confirm('Сбросить весь прогресс: оценки, звёздочки, наклейки, сердечки, медали и галочки умений?')) return;
   const keep={ name:state.name, sound:state.sound, diff:state.diff, limit:state.limit,
                restNag:state.restNag, speakForeign:state.speakForeign, sparkles:state.sparkles,
@@ -1924,7 +2553,7 @@ function addXp(n, why){
   if(after.xp>before.xp){
     confetti(140); sndFanfare(); sparkleBurst(14);
     toast('Новый уровень: '+after.name+'! (+'+(after.xp-before.xp)+' XP)', '🎉');
-    say('level', 'Кира получила новый уровень: '+after.name.replace(/^\S+\s/,'')+'! Так держать!');
+    say('level', fmt('Новый уровень! Так держать, {name}!'));
     setMood('🤩');
   }
   paintLevel();
@@ -2405,17 +3034,27 @@ function renderQuick(){
       '<div class="qcard-body">'+
         '<h3>Задание дня '+(done?'выполнено':'с двойным бонусом')+'</h3>'+
         '<p class="hint-text">'+(done
-            ?'Кира справилась! Завтра розовая ленточка приготовит новую игру. Бонус получен: ⭐⭐⭐ и 💗'
+            ?state.name+' справилась! Завтра розовая ленточка приготовит новую игру. Бонус получен: ⭐⭐⭐ и 💗'
             :('Учительница сегодня спрятала в дневнике игру «'+(dg?dg.title:'—')+'». Сыграй в неё — и получишь ещё 3 звёздочки и сердечко сверху.'))+'</p>'+
         '<div class="qcard-btns">'+(done
             ?'<span class="chip stars">Бонус получен ⭐⭐⭐💗'
             :'<button class="btn primary" id="btn-daily">💗 Играть задание дня</button>')+'</div>'+
       '</div>'+
     '</div>'+
+    '<div class="qcard journey-card">'+
+      '<div class="qcard-emoji">'+(islandList().length?((nextIsland()||{isl:{emoji:'🏝️'}}).isl.emoji):'🏝️')+'</div>'+
+      '<div class="qcard-body">'+
+        '<h3>🧭 Путешествие по архипелагу</h3>'+
+        '<p class="hint-text">Все задания разложены на островки по 5 штук: прошела пять — островок открыт, '+
+        'парусник плывёт дальше. Открыто: <b>'+openedCount()+' из '+islandList().length+'</b> островков'+
+        (nextIsland()?(', сейчас Кира у берегов: <b>«'+nextIsland().isl.name+'»</b>'):', весь архипелаг открыт! 👑')+'</p>'+
+        '<div class="qcard-btns"><button class="btn primary" id="btn-to-journey">⛵ В путь!</button></div>'+
+      '</div>'+
+    '</div>'+
     '<div class="qcard collect-card">'+
       '<div class="qcard-emoji">🏆</div>'+
       '<div class="qcard-body">'+
-        '<h3>Коллекция Киры</h3>'+
+        '<h3>Коллекция: '+state.name+'</h3>'+
         '<p class="hint-text">Наклеек: <b>'+state.stickers.length+'</b> — обычных, блестящих ✨ ('+shinies+') и сказочных 👑 ('+legends+'). '+
         'Медалей: <b>'+(state.medals||[]).length+' из '+MEDALS.length+'</b>. Сердечек за старание: <b>'+(state.hearts||0)+'</b>. '+
         (toChest>0?('До сундучка 🎁: ещё '+toChest+' пятёрк'+(toChest===1?'а':'и')+'.'):'Сундучок 🎁 готов открыться!')+'</p>'+
@@ -2425,6 +3064,7 @@ function renderQuick(){
   const bw=$('#btn-wheel'); if(bw) bw.addEventListener('click',()=>{ ac(); spinWheel(); });
   const bd=$('#btn-daily'); if(bd) bd.addEventListener('click',()=>{ ac(); const g=dailyGame(); if(g) startGame(subjectOf(g.id), g); });
   const btd=$('#btn-to-diary'); if(btd) btd.addEventListener('click',()=>{ ac(); renderDiary(); showView('diary'); });
+  const btj=$('#btn-to-journey'); if(btj) btj.addEventListener('click',()=>{ ac(); renderJourney(); showView('journey'); });
 }
 function spinWheel(){
   const all=allGames();
@@ -2459,7 +3099,8 @@ function startMemorize(q){
   if(row) row.classList.add('mem-on');
   feedback('Запоминай порядок! 🔎','good');
   speak('Запоминай порядок: '+q.memorize.join(', ')+'. Запомнила? Сейчас я всё спрячу!');
-  setTimeout(()=>{
+  clearRoundTimer(); R._timer=setTimeout(()=>{
+    if(!R || R.finished) return;
     if(row){ row.classList.add('mem-off'); row.innerHTML=q.memorize.map(()=>'<span class="hide">❔</span>').join(''); }
     opts.forEach(o=>{ o.disabled=false; o.classList.remove('pending'); });
     feedback('Вспомни: '+q.prompt,'soft');
