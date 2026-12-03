@@ -249,6 +249,37 @@ function noteAudioMiss(text, why){
   try{ console.warn('[озвучка] '+((why==='err')?'сбой файла':'нет нейро-фразы')+': '+prepSpeechText(t)); }catch(e){}
 }
 function audioMissList(){ return state.audioMiss||[]; }
+/* Файлы, которые не сумели загрузиться (404, битый mp3). В этой сессии мы их больше
+   не пробуем — сразу говорим запасным голосом браузера. Если таких файлов набралось
+   много, значит папки audio/ рядом с сайтом просто нет (например, сайт открыт с
+   GitHub Pages, где mp3 не лежат) — об этом говорим один раз, не мучая ребёнка тишиной. */
+const audioBroken={};
+let neuralDowngraded=false;
+function audioBrokenCount(){ let n=0; for(const k in audioBroken) n++; return n; }
+function markNeuralDowngraded(){
+  if(neuralDowngraded) return;
+  neuralDowngraded=true;
+  toast('Нейро-записи не находятся рядом с сайтом — говорю запасным голосом', '🔉', 'chest');
+  try{ console.warn('[озвучка] файл audio/ не грузится: включён запасной голос браузера'); }catch(e){}
+}
+/* какой нейро-голос сейчас выбран (или первый из доступных) */
+function neuralSpeakerInUse(){
+  const man=(typeof window!=='undefined' && window.AUDIO_MANIFEST) ? window.AUDIO_MANIFEST : null;
+  if(!man || !man.speakers) return '';
+  const list=Object.keys(man.speakers);
+  return (state.neuralSpeaker && man.speakers[state.neuralSpeaker]) ? state.neuralSpeaker : (list[0]||'');
+}
+/* какой файл манифеста соответствует фразе (пусто — значит записи нет) */
+function neuralFileFor(k){
+  const man=(typeof window!=='undefined' && window.AUDIO_MANIFEST) ? window.AUDIO_MANIFEST : null;
+  if(!man) return '';
+  if(man.speakers){
+    const sp=neuralSpeakerInUse();
+    const f=sp && man.speakers[sp] && man.speakers[sp][k];
+    return f ? ('audio/'+sp+'/'+f) : '';
+  }
+  return man[k] ? ('audio/'+man[k]) : '';
+}
 function audioKey(text){
   const s=prepSpeechText(text).toLowerCase();
   if(!s) return '';
@@ -298,15 +329,8 @@ function playNeural(text, slow){
   const man=(typeof window!=='undefined' && window.AUDIO_MANIFEST) ? window.AUDIO_MANIFEST : null;
   if(!man) return false;
   const k=audioKey(text); if(!k) return false;
-  let path='';
-  if(man.speakers){
-    const list=Object.keys(man.speakers);
-    const sp=(state.neuralSpeaker && man.speakers[state.neuralSpeaker]) ? state.neuralSpeaker : list[0];
-    const f=sp && man.speakers[sp] && man.speakers[sp][k];
-    if(f) path='audio/'+sp+'/'+f;
-  } else if(man[k]){
-    path='audio/'+man[k];
-  }
+  if(audioBroken[k]) return false;
+  const path=neuralFileFor(k);
   if(!path){ noteAudioMiss(text, 'miss'); return false; }
   try{
     stopNeural();
@@ -314,14 +338,33 @@ function playNeural(text, slow){
     clearInterval(keepAlive);
     const a=new Audio(path);
     a.volume=1;
+    a.preload='auto';
     a.playbackRate = slow ? 0.88 : 1.0;
     curNeural=a;
     setSpeakingUI(true);
-    const done=()=>{ if(curNeural===a) curNeural=null; setSpeakingUI(false); };
-    a.onended=done;
-    a.onerror=()=>{ done(); noteAudioMiss(text, 'err'); };
+    let failed=false;
+    /* файл не загрузился: помечаем ключ сломанным и подхватываем запасной голос,
+       чтобы ребёнок не остался без звука посреди задания */
+    const fail=()=>{
+      if(failed) return; failed=true;
+      if(curNeural===a) curNeural=null;
+      setSpeakingUI(false);
+      audioBroken[k]=1;
+      noteAudioMiss(text, 'err');
+      if(audioBrokenCount()>=6) markNeuralDowngraded();
+      speakBrowser(text, slow);
+    };
+    a.onended=()=>{ if(curNeural===a) curNeural=null; setSpeakingUI(false); };
+    a.onerror=fail;
     const p=a.play();
-    if(p && p.catch) p.catch(()=>{ done(); });
+    if(p && p.catch) p.catch(e=>{
+      /* звук нельзя включить без касания экрана — это не поломка файла:
+         файл не портим, просим коснуться страницы (субтитр уже показан) */
+      if(e && (e.name==='NotAllowedError' || e.name==='AbortError')){
+        if(curNeural===a) curNeural=null;
+        setSpeakingUI(false);
+      } else fail();
+    });
     return true;
   }catch(e){ setSpeakingUI(false); return false; }
 }
@@ -334,6 +377,11 @@ function speakLater(text, tries){
 function speak(text, slow){
   if(!state.sound || !text) return;
   if(playNeural(text, slow)){ caption(text, 'neural'); return; }
+  speakBrowser(text, slow);
+}
+/* запасной голос — встроенный в браузер: он звучит, даже если папки audio/ нет */
+function speakBrowser(text, slow){
+  if(!state.sound || !text) return;
   caption(text, 'tts');
   stopNeural();
   if(!('speechSynthesis' in window)) return;
@@ -2372,12 +2420,27 @@ function renderAdults(){
   const mi=$('#miss-info');
   if(mi){
     const miss=audioMissList();
-    mi.innerHTML = !miss.length
-      ? 'Пока всё, что звучало на этом устройстве, найдено в нейро-озвучке 🎙 Ни одна фраза не пропала.'
-      : ('Сайт не нашёл нейро-запись для <b>'+miss.length+'</b> фраз(ы). Такие фразы звучат запасным голосом браузера, '
+    const man=(typeof window!=='undefined' && window.AUDIO_MANIFEST) ? window.AUDIO_MANIFEST : null;
+    const sp=neuralSpeakerInUse();
+    const reg=(man && man.speakers && man.speakers[sp]) ? Object.keys(man.speakers[sp]).length : 0;
+    let head;
+    if(!man){
+      head='Список нейро-записей (<b>audio/manifest.js</b>) не найден — сайт говорит голосом браузера.';
+    } else if(audioBrokenCount()>0){
+      head='Нейро-записей в списке: <b>'+reg+'</b> (голос '+sp+'). <b>⚠️ Не загрузилось файлов в этой сессии: '
+        +audioBrokenCount()+'</b>. Значит папки <b>audio/'+sp+'/</b> рядом с сайтом нет '
+        +'(например, сайт открыт с GitHub Pages, а mp3 в репозиторий не клали) или файл повреждён. '
+        +'Озвучка сама перешла на голос браузера — тишины не будет.';
+    } else {
+      head='Нейро-записей в списке: <b>'+reg+'</b> (голос '+sp+'), все загружаются нормально 🎙';
+    }
+    const body = !miss.length
+      ? ' Ни одна прозвучавшая здесь фраза не потерялась.'
+      : (' Сайт не нашёл нейро-запись для <b>'+miss.length+'</b> фраз(ы). Такие фразы звучат запасным голосом браузера, '
          +'а если русского голоса на устройстве нет — молчат (вот откуда «пропадают слова»). '+
          'Скачайте список, положите файл в <b>tools/extra_phrases.txt</b> и запустите <b>python tools/generate_audio.py</b> — '
-        +'эти фразы будут озвучены нейро-голосом.');
+         +'эти фразы будут озвучены нейро-голосом.');
+    mi.innerHTML = head+body;
   }
 }
 (function wireAudioMiss(){
