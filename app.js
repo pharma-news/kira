@@ -718,7 +718,9 @@ function gameOf(id){ let r=null; SUBJECTS.forEach(s=>s.games.forEach(g=>{ if(g.i
 
 /* фильтр тем в хабe: all | pet (только по Петерсон) | plain (обычные) */
 let hubFilter='all', hubTopic='all';
-const collapsedSubs={};
+/* разделы игр по умолчанию свёрнуты: на главной видны только темы с прогрессом */
+const expandedSubs={};
+function subCollapsed(id){ return !expandedSubs[id]; }
 
 /* Как игра устроена — короткая подпись на карточке, чтобы ребёнок
    сразу понял, что надо делать: выбрать, разложить, собрать, обвести. */
@@ -745,23 +747,15 @@ function renderHub(){
   const legends=(state.stickers||[]).filter(s=>s.tier==='legend').length;
   const toChest=Math.max(0, 3-(state.chestN||0));
   $('#hero-level').innerHTML =
-    '<span class="badge">🎯 Уровень: <b>'+state.diff+'</b></span>'+
-    '<span class="badge">🔥 Серия: <b>'+(state.streak||0)+' дн.</b></span>'+
+    '<span class="badge">🎯 '+state.diff+'</span>'+
+    '<span class="badge">🔥 '+ (state.streak||0)+' дн.</span>'+
     '<span class="badge">Пятёрок: <b>'+fives+'</b></span>'+
-    '<span class="badge">Звёздочек: <b>'+state.stars+'</b></span>'+
-    '<span class="badge">Сердечек: <b>'+(state.hearts||0)+'</b></span>'+
-    '<span class="badge">Наклеек: <b>'+state.stickers.length+'</b></span>'+
-    '<span class="badge">Медалей: <b>'+(state.medals||[]).length+'</b></span>'+
-    (islandList().length?('<span class="badge">🏝 Островков: <b>'+openedCount()+' из '+islandList().length+'</b></span>'):'');
-  const bestCount=Object.keys(state.best).length;
-  const totalGames=allGames().length;
-  $('#hero-summary').innerHTML =
-    'Сыграно игр: <b>'+state.grades.length+'</b><br>'+
-    'Игр, где '+state.name+' уже получала оценку: <b>'+bestCount+' из '+totalGames+'</b><br>'+
-    'Коллекция наклеек: <b>'+state.stickers.length+'</b> (блестящих ✨ '+shinies+', сказочных 👑 '+legends+')<br>'+
-    (toChest>0 ? ('До сундучка 🎁: ещё <b>'+toChest+'</b> пятёрк'+(toChest===1?'а':(toChest<5?'и':''))+' — он откроется сам')
-               : 'Сундучок 🎁 как раз открылся!')+
-    (fives>=3?'<br>Настоящая отличница! 🏆':'<br>Впереди ещё много пятёрок!');
+    '<span class="badge">⭐ <b>'+state.stars+'</b></span>'+
+    '<span class="badge">💗 <b>'+(state.hearts||0)+'</b></span>'+
+    '<span class="badge">🏅 <b>'+state.stickers.length+'</b> (✨ '+shinies+', 👑 '+legends+')</span>'+
+    '<span class="badge">🏆 <b>'+(state.medals||[]).length+'</b></span>'+
+    (islandList().length?('<span class="badge">🏝 <b>'+openedCount()+' из '+islandList().length+'</b></span>'):'')+
+    '<span class="badge">'+(toChest>0?('Сундучок 🎁: ещё <b>'+toChest+'</b> пятёрк'+(toChest===1?'а':(toChest<5?'и':''))):'Сундучок 🎁 готов!')+'</span>';
   medalShelf($('#hero-medals'), true);
 
   paintLevel();
@@ -772,15 +766,28 @@ function renderHub(){
   const bar=document.createElement('div'); bar.className='hub-filter';
   const F=[['all','💗 Все игры'],['pet','👣 Только по Петерсон'],['plain','Без Петерсон']];
   const petTotal=allGames().filter(x=>x.g.pet).length;
+  const anyOpen=SUBJECTS.some(s=>expandedSubs[s.id]);
   bar.innerHTML='<span class="hf-label">Игр по методике Л. Г. Петерсон: <b>'+petTotal+'</b> — помечены значком 👣</span>'+
-    F.map(f=>'<button type="button" class="hf'+(hubFilter===f[0]?' on':'')+'" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
+    F.map(f=>'<button type="button" class="hf'+(hubFilter===f[0]?' on':'')+'" data-f="'+f[0]+'">'+f[1]+'</button>').join('')+
+    '<button type="button" class="hf" id="btn-sub-toggle">'+(anyOpen?'⊂ Свернуть все темы':'▾ Развернуть все темы')+'</button>';
   box.appendChild(bar);
-  bar.addEventListener('click',e=>{ const b=e.target.closest('.hf'); if(!b) return; hubFilter=b.dataset.f; renderHub(); });
+  bar.addEventListener('click',e=>{
+    const b=e.target.closest('.hf'); if(!b) return;
+    if(b.id==='btn-sub-toggle'){
+      const open=SUBJECTS.some(s=>expandedSubs[s.id]);
+      SUBJECTS.forEach(s=>{ if(open) delete expandedSubs[s.id]; else expandedSubs[s.id]=true; });
+      renderHub(); return;
+    }
+    hubFilter=b.dataset.f; renderHub();
+  });
   const tbar=document.createElement('div'); tbar.className='hub-topics';
   tbar.innerHTML='<button type="button" class="ht'+(hubTopic==='all'?' on':'')+'" data-t="all">🌈 Все темы</button>'+
     SUBJECTS.map(s=>'<button type="button" class="ht'+(hubTopic===s.id?' on':'')+'" data-t="'+s.id+'">'+s.emoji+' '+s.title+'</button>').join('');
   box.appendChild(tbar);
-  tbar.addEventListener('click',e=>{ const b=e.target.closest('.ht'); if(!b) return; hubTopic=b.dataset.t; renderHub(); });
+  tbar.addEventListener('click',e=>{ const b=e.target.closest('.ht'); if(!b) return;
+    hubTopic=b.dataset.t;
+    if(hubTopic!=='all') expandedSubs[hubTopic]=true;   /* выбрала тему — игры сразу видны */
+    renderHub(); });
   SUBJECTS.forEach(sub=>{
     if(hubTopic!=='all' && sub.id!==hubTopic) return;
     const shown=sub.games.filter(g=>hubFilter==='all'?true:(hubFilter==='pet'?!!g.pet:!g.pet));
@@ -789,17 +796,20 @@ function renderHub(){
     const played=sub.games.filter(g=>state.best[g.id]).length;
     const pct=Math.round(played/sub.games.length*100);
     const sec=document.createElement('section');
-    const isCol=(hubTopic==='all' && !!collapsedSubs[sub.id]);
+    const isCol=subCollapsed(sub.id);
     sec.className='subject'+(isCol?' collapsed':''); sec.style.setProperty('--c',sub.color);
     const h=document.createElement('h2');
     h.innerHTML='<span class="s-emoji">'+sub.emoji+'</span><span class="s-title">'+sub.title+'</span>'+
-      (petN?'<span class="s-pet" title="Игр по методике Л. Г. Петерсон в этой теме">👣 '+petN+'</span>':'')+
+      '<span class="s-count">'+sub.games.length+' игр'+(petN?' · 👣 '+petN:'')+'</span>'+
       '<span class="s-progress"><span class="s-bar" style="width:'+Math.max(4,pct)+'%"></span>'+
       '<span class="s-bar-txt">'+played+' / '+sub.games.length+'</span></span>'+
-      (hubTopic==='all'?'<span class="s-toggle" title="Свернуть или развернуть">▾</span>':'');
-    if(hubTopic==='all'){
-      h.addEventListener('click',()=>{ collapsedSubs[sub.id]=!collapsedSubs[sub.id]; sec.classList.toggle('collapsed', collapsedSubs[sub.id]); });
-    }
+      '<span class="s-toggle" title="Свернуть или развернуть">▾</span>';
+    h.addEventListener('click',()=>{
+      if(expandedSubs[sub.id]) delete expandedSubs[sub.id]; else expandedSubs[sub.id]=true;
+      sec.classList.toggle('collapsed', !expandedSubs[sub.id]);
+    });
+    const hint=document.createElement('p'); hint.className='s-hint';
+    hint.textContent=isCol ? ('Нажми на тему, чтобы увидеть игры: '+shown.slice(0,3).map(g=>g.emoji+' '+g.title).join(', ')+(shown.length>3?(' и ещё '+(shown.length-3)):'')) : '';
     const d=document.createElement('p'); d.className='subject-desc'; d.textContent=sub.desc;
     const grid=document.createElement('div'); grid.className='games';
     shown.forEach(g=>{
@@ -809,18 +819,17 @@ function renderHub(){
       if(g.book) card.title='📚 '+g.book;
       card.innerHTML=
         '<span class="g-emoji">'+g.emoji+'</span>'+
-        (g.pet?'<span class="g-pet">👣 по Петерсон</span>':'')+
-        '<span class="g-kind">'+kindHint(g.kind)+'</span>'+
+        (g.pet?'<span class="g-pet">👣 Петерсон</span>':'')+
         '<span class="g-title">'+g.title+'</span>'+
         '<span class="g-desc">'+kidDesc(g)+'</span>'+
         '<span class="g-foot">'+
+          '<span class="g-kind">'+kindHint(g.kind)+'</span>'+
           '<span class="mini-grade '+(b?('g'+b.grade):'none')+'">'+(b?b.grade:'?')+'</span>'+
-          '<span class="mini-stars">'+(b?('⭐'.repeat(Math.min(5,b.stars||0))):'ещё не играла')+'</span>'+
         '</span>';
       card.addEventListener('click',()=>{ ac(); startGame(sub,g); });
       grid.appendChild(card);
     });
-    sec.appendChild(h); sec.appendChild(d); sec.appendChild(grid);
+    sec.appendChild(h); sec.appendChild(hint); sec.appendChild(d); sec.appendChild(grid);
     box.appendChild(sec);
   });
 }
@@ -903,6 +912,7 @@ function celebrateIsland(isl){
   confetti(190); sndFanfare(); sparkleBurst(16); setMood('🥳');
   toast('Островок «'+isl.name+'» открыт!', isl.emoji, 'chest');
   speakLater(fmt('Новый островок открыт! Плывём дальше, {name}!'));
+  if(typeof parrotIslandOpen==='function') parrotIslandOpen(isl);
 }
 
 function renderJourney(){
@@ -920,25 +930,85 @@ function renderJourney(){
   const jbar=$('#j-bar'); if(jbar) jbar.style.width=Math.max(2, Math.round(doneT/totalT*100))+'%';
   const jn=$('#j-note'); if(jn && typeof JOURNEY_NOTE==='string') jn.textContent=JOURNEY_NOTE;
 
-  /* ---------- карта: все островки по порядку ---------- */
+  /* ---------- карта плавания: море, маршрут и островки-островки ----------
+     Островки стоят тремя ровными рядами по пять (змейкой), поэтому карта
+     читается сверху вниз и ничего не накладывается. */
   const map=$('#jmap'); map.innerHTML='';
   const cur=focusIslandIdx();
+  const pos=i=>(typeof MAP_POS!=='undefined' && MAP_POS[i]) ? MAP_POS[i] : {x:110+(i%5)*190, y:150+Math.floor(i/5)*250};
+  const pctX=x=>(x/10)+'%';   /* море — 1000 условных клеток wide */
+  const pctY=y=>(y/8)+'%';    /* … и 800 tall */
+
+  /* волны: спокойные линии в промежутках между рядами */
+  let waves='';
+  [60,275,490,705].forEach(y=>{
+    waves+='<path class="sea-wave" d="M0 '+y+' q 40 -12 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0 t 80 0"/>';
+  });
+  /* маршрут: пунктир между островками, пройденные куски — сплошные */
+  let route='';
+  for(let i=0;i<l.length-1;i++){
+    const a=pos(i), b=pos(i+1);
+    const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy)||1;
+    const cx=Math.round((a.x+b.x)/2 - dy/len*22), cy=Math.round((a.y+b.y)/2 + dx/len*22);
+    route+='<path class="route'+(isOpenedIsland(l[i])?' done':'')+'" d="M'+a.x+' '+a.y+' Q'+cx+' '+cy+' '+b.x+' '+b.y+'"/>';
+  }
+  map.innerHTML='<svg class="sea" viewBox="0 0 1000 800" aria-hidden="true">'+waves+route+
+    '<text class="sea-guest" x="140" y="765">🐬</text>'+
+    '<text class="sea-guest" x="860" y="765">🐢</text></svg>';
+
+  /* парусник: плывёт от прежнего островка к текущему */
+  const bp=pos(cur<0?0:cur), prev=(state.journey && state.journey.lastPos)||null;
+  const boat=document.createElement('div'); boat.className='jboat'; boat.setAttribute('aria-hidden','true');
+  boat.innerHTML='<span class="jboat-e">⛵</span><span class="jboat-wake"></span>';
+  boat.style.left=pctX(prev?prev.x:bp.x); boat.style.top=pctY(prev?prev.y:bp.y);
+  map.appendChild(boat);
+  if(prev && (prev.x!==bp.x || prev.y!==bp.y)){
+    setTimeout(()=>{ boat.style.left=pctX(bp.x); boat.style.top=pctY(bp.y); }, 60);
+  }
+  state.journey.lastPos={x:bp.x, y:bp.y};
+
+  const nxt=nextIsland();
   l.forEach((isl,i)=>{
-    const unlocked=isUnlockedIdx(i), doneI=openedIsledSafe(isl);
+    const p=pos(i), unlocked=isUnlockedIdx(i), doneI=openedIsledSafe(isl);
     const b=document.createElement('button');
     b.type='button';
-    b.className='isle'+(i===cur?' cur':'')+(doneI?' opened':'')+(unlocked?'':' locked');
+    b.className='isle'+(i===cur?' cur':'')+(doneI?' opened':'')+(unlocked?'':' locked')+
+               ((nxt && nxt.idx===i && i!==cur)?' next':'');
+    b.style.left=pctX(p.x); b.style.top=pctY(p.y);
     b.style.setProperty('--c', isl.color);
-    const status = doneI ? '⚓ открыт'
-      : unlocked ? (islandDone(isl)+' из '+isl.tasks.length)
-      : '🔒 после №'+i;
-    b.innerHTML='<span class="isle-num">'+(i+1)+'</span>'+
-      '<span class="isle-e">'+(unlocked?isl.emoji:'🔒')+'</span>'+
-      '<span class="isle-name">'+isl.name+'</span>'+
-      '<span class="isle-status">'+status+'</span>'+
-      (i===cur?'<span class="isle-boat">⛵</span>':'');
-    if(!unlocked) b.disabled=true;
-    b.addEventListener('click',()=>{ setFocusIsland(isl.id); renderJourney(); });
+    b.setAttribute('aria-label', 'Островок №'+(i+1)+': '+isl.name+', '+
+      (doneI?'открыт':(unlocked?(islandDone(isl)+' из '+isl.tasks.length)+' заданий пройдено':'закрыт, откроется после №'+i)));
+    b.innerHTML=
+      '<svg class="isle-art" viewBox="0 0 160 112" aria-hidden="true">'+
+        '<ellipse class="isle-foam" cx="80" cy="96" rx="66" ry="13"/>'+
+        '<ellipse class="isle-refl" cx="80" cy="100" rx="50" ry="7"/>'+
+        '<path class="isle-sand" d="M20 98 C 36 62 62 52 80 52 C 98 52 124 62 140 98 Z"/>'+
+        '<path class="isle-sandhi" d="M48 70 C 62 60 72 58 80 58 C 88 58 98 60 112 70 C 96 75 64 75 48 70 Z"/>'+
+        '<path class="isle-trunk" d="M80 58 C 84 46 90 38 98 32"/>'+
+        '<path class="isle-leaf" d="M98 32 C 88 29 80 26 72 21 M98 32 C 105 25 113 22 121 20 M98 32 C 96 23 94 16 90 11 M98 32 C 107 34 113 39 118 44"/>'+
+        '<path class="isle-grass" d="M42 92 l4 -9 M48 92 l3 -8 M118 92 l-4 -9"/>'+
+        (doneI?'<path class="isle-pole" d="M56 60 V 40"/><path class="isle-flag" d="M56 40 L 72 44 L 56 48 Z"/>':'')+
+        '<text class="isle-emoji" x="80" y="86">'+isl.emoji+'</text>'+
+        (unlocked?'':'<text class="isle-lock" x="80" y="78">🔒</text>')+
+      '</svg>'+
+      '<span class="isle-label">'+
+        '<span class="isle-num">'+(i+1)+'</span>'+
+        '<span class="isle-name">'+isl.name+'</span>'+
+        '<span class="isle-status">'+(doneI?'⚓ открыт':(unlocked?(islandDone(isl)+' из '+isl.tasks.length):'🔒 после №'+i))+'</span>'+
+      '</span>'+
+      (i===cur?'<span class="isle-here">⛵ здесь Кира</span>':'')+
+      ((nxt && nxt.idx===i && i!==cur)?'<span class="isle-arrow">➡ плыть сюда</span>':'');
+    b.addEventListener('click',()=>{
+      ac();
+      if(!unlocked){
+        if(typeof parrotMapSay==='function')
+          parrotMapSay('Островок «'+isl.name+'» ещё закрыт ⛔ Сначала пройди все задания островка №'+i+' — тогда я открою дорогу.', true);
+        return;
+      }
+      setFocusIsland(isl.id); renderJourney();
+      const box=document.getElementById('jisland');
+      if(box) try{ box.scrollIntoView({behavior:'smooth', block:'center'}); }catch(e){}
+    });
     map.appendChild(b);
   });
 
@@ -960,35 +1030,57 @@ function renderJourney(){
       '</span></div></div>';
   sec.appendChild(head);
 
-  const stones=document.createElement('div'); stones.className='stones';
-  islandTaskList(isl).forEach((t,i)=>{
+  const tasks=islandTaskList(isl);
+  const nt=nextTaskOfIsland(isl);
+
+  /* ---------- дорожка заданий островка: пять камешков в одну линию ---------- */
+  const wrap=document.createElement('div'); wrap.className='island-trail';
+  wrap.innerHTML=
+    '<div class="island-trail-art">'+
+      '<svg class="island-ground" viewBox="0 0 1000 240" preserveAspectRatio="none" aria-hidden="true">'+
+        '<path class="g-sand" d="M0 236 C 180 150 380 128 500 128 C 620 128 820 150 1000 236 Z"/>'+
+        '<path class="g-line" d="M0 236 C 180 150 380 128 500 128 C 620 128 820 150 1000 236"/>'+
+        '<path class="g-palm" d="M90 210 C 94 190 102 178 112 168"/>'+
+        '<path class="g-palmleaf" d="M112 168 C 100 162 92 156 86 150 M112 168 C 120 160 130 156 138 154"/>'+
+        '<path class="g-palm" d="M910 210 C 906 190 898 178 888 168"/>'+
+        '<path class="g-palmleaf" d="M888 168 C 900 162 908 156 914 150 M888 168 C 880 160 870 156 862 154"/>'+
+        '<circle class="g-rock" cx="300" cy="222" r="12"/>'+
+        '<circle class="g-rock" cx="700" cy="226" r="9"/>'+
+      '</svg>'+
+    '</div>'+
+    '<div class="trail-row" role="list">';
+  const row=wrap.querySelector('.trail-row');
+
+  tasks.forEach((t,i)=>{
     const b=state.best[t.id];
+    const isNext = nt && nt.id===t.id;
     const c=document.createElement('button');
-    c.type='button'; c.className='stone'+(b?' done':' todo');
-    if(t.g.pet) c.classList.add('pet-card');
+    c.type='button';
+    c.className='node'+(b?' done':'')+(isNext?' next':'');
+    c.setAttribute('role','listitem');
+    c.title=t.g.title+' — '+kindHint(t.g.kind);
     c.innerHTML=
-      '<span class="stone-num">'+(i+1)+'</span>'+
-      '<span class="stone-sub">'+t.sub.emoji+' '+t.sub.title+'</span>'+
-      '<span class="stone-e">'+t.g.emoji+'</span>'+
-      '<span class="stone-title">'+t.g.title+'</span>'+
-      '<span class="stone-kind">'+kindHint(t.g.kind)+'</span>'+
-      '<span class="stone-foot"><span class="mini-grade '+(b?('g'+b.grade):'none')+'">'+(b?b.grade:'?')+'</span>'+
-      '<span class="stone-go">'+(b?'плыть ещё раз ▶':'⛵ плыть сюда')+'</span></span>';
+      '<span class="node-num">'+(i+1)+'</span>'+
+      '<span class="node-e">'+t.g.emoji+'</span>'+
+      '<span class="node-t">'+t.g.title+'</span>'+
+      '<span class="node-kind">'+kindHint(t.g.kind)+'</span>'+
+      '<span class="node-foot"><span class="mini-grade '+(b?('g'+b.grade):'none')+'">'+(b?b.grade:'?')+'</span>'+
+      '<span class="node-go">'+(b?'повторить ▶':'плыть ▶')+'</span></span>'+
+      (isNext?'<span class="node-flag">👉 сюда</span>':'');
     c.addEventListener('click',()=>{ ac(); setFocusIsland(isl.id); startGame(t.sub, t.g, isl.id); });
-    stones.appendChild(c);
+    row.appendChild(c);
   });
-  sec.appendChild(stones);
+  sec.appendChild(wrap);
 
   const cta=document.createElement('div'); cta.className='island-cta';
-  const nt=nextTaskOfIsland(isl);
   if(nt){
-    const go=document.createElement('button'); go.type='button'; go.className='btn primary big';
-    go.textContent='⛵ Продолжить плавание: '+nt.g.title;
+    const go=document.createElement('button'); go.type='button'; go.className='btn primary big glow';
+    go.textContent='➡ Следующее задание островка: «'+nt.g.title+'»';
     go.addEventListener('click',()=>{ ac(); setFocusIsland(isl.id); startGame(nt.sub, nt.g, isl.id); });
     cta.appendChild(go);
   } else if(isl && l[cur+1]){
     const nx=l[cur+1];
-    const go=document.createElement('button'); go.type='button'; go.className='btn primary big';
+    const go=document.createElement('button'); go.type='button'; go.className='btn primary big glow';
     go.textContent='🏝 Островок открыт! Плывём к «'+nx.name+'»';
     go.addEventListener('click',()=>{ ac(); setFocusIsland(nx.id); renderJourney(); });
     cta.appendChild(go);
@@ -1004,7 +1096,19 @@ function renderJourney(){
   sec.appendChild(cta);
   box.appendChild(sec);
 
+  parrotTally();
   renderJourneyTable();
+}
+
+/* плавная дорожка между камешками заданий (координаты — в процентах) */
+function trailPath(coords){
+  let d='M'+coords[0][0]+' '+coords[0][1];
+  for(let i=1;i<coords.length;i++){
+    const a=coords[i-1], b=coords[i];
+    const dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy)||1;
+    d+=' Q'+(Math.round((a[0]+b[0])/2 - dy/len*8))+' '+(Math.round((a[1]+b[1])/2 + dx/len*8))+' '+b[0]+' '+b[1];
+  }
+  return d;
 }
 /* страховка: островок «открыт» считается по дневнику */
 function openedIsledSafe(isl){ try{ return isOpenedIsland(isl); }catch(e){ return false; } }
@@ -1429,6 +1533,8 @@ function startGame(sub,g,islandId){
   const bh=$('#btn-home');
   if(bh) bh.textContent = islandId ? '← К островку' : '← Все игры';
   setMood('🙂');
+  /* попугай Паша плывёт только с островковыми заданиями */
+  if(typeof parrotPal==='function') parrotPal(!!islandId);
 
   if(g.kind==='pairs'){ startPairs(); }
   else if(g.kind==='action'){
@@ -1586,6 +1692,7 @@ function answerChoice(i,el){
     scoreQuestion(q);
     feedback('🎉 '+fmt(pick(PRAISE)),'good');
     say('good', fmt(pick(PRAISE)));
+    if(typeof parrotCheer==='function') parrotCheer();
     afterSpeech(nextQuestion, 900);
   } else {
     q._tried=true;
@@ -1593,6 +1700,7 @@ function answerChoice(i,el){
     setTimeout(()=>el.classList.remove('wrong'),600);
     if(!q._saidNear){ q._saidNear=true; say('near', fmt(pick(NEAR))); }
     feedback('🤔 '+fmt(pick(NEAR)),'soft'); setMood('🤔');
+    if(typeof parrotNear==='function') parrotNear();
   }
 }
 function answerSort(bin){
@@ -1601,12 +1709,14 @@ function answerSort(bin){
   if(bin.dataset.id===q.item.cat){
     bin.classList.add('right'); sndOk(); scoreQuestion(q);
     feedback('🎉 '+fmt(pick(PRAISE)),'good'); say('good', fmt(pick(PRAISE)));
+    if(typeof parrotCheer==='function') parrotCheer();
     afterSpeech(nextQuestion, 900);
   } else {
     q._tried=true; bin.classList.add('wrong'); sndBad();
     setTimeout(()=>bin.classList.remove('wrong'),600);
     if(!q._saidNear){ q._saidNear=true; say('near', fmt(pick(NEAR))); }
     feedback('🤔 '+fmt(pick(NEAR)),'soft'); setMood('🤔');
+    if(typeof parrotNear==='function') parrotNear();
   }
 }
 function scoreQuestion(q){
@@ -1667,6 +1777,7 @@ function tileAdd(tile){
       sndOk(); scoreQuestion(q);
       feedback('🎉 '+cap(q.answer.join(''))+'! '+fmt(pick(PRAISE)),'good');
       speak(fmt(pick(PRAISE))+' Слово '+q.answer.join('').toLowerCase()+'.');
+      if(typeof parrotCheer==='function') parrotCheer();
       afterSpeech(nextWordQuestion, 1000);
     } else {
       q._tried=true; sndBad();
@@ -1674,6 +1785,7 @@ function tileAdd(tile){
       setTimeout(()=>{ if(line) line.classList.remove('shake-it'); },500);
       speak(fmt(pick(NEAR)));
       feedback('🤔 '+fmt(pick(NEAR)),'soft'); setMood('🤔');
+      if(typeof parrotNear==='function') parrotNear();
       clearRoundTimer(); R._timer=setTimeout(()=>{
         if(!R || R.finished) return;
         $$('#stage .tile').forEach(t=>{ t.classList.remove('used'); t.classList.remove('glow'); });
@@ -2181,6 +2293,7 @@ function finishRound(preset){
     say('three', 'Тройка, но '+state.name+' большая молодец, что старалась. Давай повторим, и будет пятёрка!');
   }
   $('#res-stars').innerHTML = '⭐'.repeat(Math.min(5,R.stars)) + (hearts ? ' ' + '💗'.repeat(hearts) : '');
+  if(typeof parrotRound==='function') parrotRound(grade);
   const stEl=$('#res-sticker');
   stEl.innerHTML = sticker
     ? '<span class="sticker new '+TIER_CLS[sticker.tier]+'" title="'+TIER_HINT[sticker.tier]+'">'+sticker.e+'</span>'+
@@ -2222,10 +2335,12 @@ function finishRound(preset){
     jEl.classList.remove('hidden');
     if(jr.next){
       jGo.classList.remove('hidden');
-      jGo.textContent='➡ Следующее задание островка: '+jr.next.g.title;
+      jGo.textContent='➡ Следующее задание островка: «'+jr.next.g.title+'»';
+      jEl.innerHTML+='<div class="rj-parrot">🦜 Попугай Паша советует нажать на эту кнопку — так островок откроется быстрее!</div>';
     } else if(jr.nextIsl){
       jGo.classList.remove('hidden');
       jGo.textContent='🏝 К следующему островку: '+jr.nextIsl.name;
+      jEl.innerHTML+='<div class="rj-parrot">🦜 Паша: «Островок открыт! Пора плыть дальше.»</div>';
     } else {
       jGo.classList.add('hidden');
     }
@@ -3081,47 +3196,46 @@ function renderQuick(){
   const shinies=(state.stickers||[]).filter(s=>s.tier==='rare').length;
   const legends=(state.stickers||[]).filter(s=>s.tier==='legend').length;
   const toChest=Math.max(0, 3-(state.chestN||0));
+  const nx=nextIsland();
   box.innerHTML=
     '<div class="qcard wheel-card">'+
       '<div class="qcard-emoji wheel-emoji">🎡</div>'+
       '<div class="qcard-body">'+
-        '<h3>Кручу-верчу — какую игру выбрать?</h3>'+
-        '<p class="hint-text">Нажми на колесо — игра выберется сама. Иногда очень полезно начать с сюрприза!</p>'+
+        '<h3>Кручу-верчу — какую игру?</h3>'+
         '<div class="wheel-strip"><span class="wheel-now" data-id="">нажми «Крутить»</span></div>'+
-        '<div class="qcard-btns"><button class="btn primary" id="btn-wheel">🎡 Крутить!</button> '+
-        '<button class="btn hidden" id="btn-wheel-go">Играть ▶</button></div>'+
+        '<div class="qcard-btns"><button class="btn primary small" id="btn-wheel">🎡 Крутить!</button> '+
+        '<button class="btn small hidden" id="btn-wheel-go">Играть ▶</button></div>'+
       '</div>'+
     '</div>'+
     '<div class="qcard daily-card'+(done?' done':'')+'">'+
       '<div class="qcard-emoji">'+(done?'✅':(dg?dg.emoji:'🎀'))+'</div>'+
       '<div class="qcard-body">'+
-        '<h3>Задание дня '+(done?'выполнено':'с двойным бонусом')+'</h3>'+
-        '<p class="hint-text">'+(done
-            ?state.name+' справилась! Завтра розовая ленточка приготовит новую игру. Бонус получен: ⭐⭐⭐ и 💗'
-            :('Учительница сегодня спрятала в дневнике игру «'+(dg?dg.title:'—')+'». Сыграй в неё — и получишь ещё 3 звёздочки и сердечко сверху.'))+'</p>'+
+        '<h3>Задание дня</h3>'+
+        '<p class="qcard-line">'+(done
+            ?state.name+' справилась! Бонус получен: ⭐⭐⭐ и 💗'
+            :('Спрятана игра «'+(dg?dg.title:'—')+'» — за неё дают ещё 3 ⭐ и 💗'))+'</p>'+
         '<div class="qcard-btns">'+(done
             ?'<span class="chip stars">Бонус получен ⭐⭐⭐💗'
-            :'<button class="btn primary" id="btn-daily">💗 Играть задание дня</button>')+'</div>'+
+            :'<button class="btn primary small" id="btn-daily">💗 Играть</button>')+'</div>'+
       '</div>'+
     '</div>'+
     '<div class="qcard journey-card">'+
-      '<div class="qcard-emoji">'+(islandList().length?((nextIsland()||{isl:{emoji:'🏝️'}}).isl.emoji):'🏝️')+'</div>'+
+      '<div class="qcard-emoji">'+(islandList().length?((nx||{isl:{emoji:'🏝️'}}).isl.emoji):'🏝️')+'</div>'+
       '<div class="qcard-body">'+
-        '<h3>🧭 Путешествие по архипелагу</h3>'+
-        '<p class="hint-text">Все задания разложены на островки по 5 штук: прошела пять — островок открыт, '+
-        'парусник плывёт дальше. Открыто: <b>'+openedCount()+' из '+islandList().length+'</b> островков'+
-        (nextIsland()?(', сейчас Кира у берегов: <b>«'+nextIsland().isl.name+'»</b>'):', весь архипелаг открыт! 👑')+'</p>'+
-        '<div class="qcard-btns"><button class="btn primary" id="btn-to-journey">⛵ В путь!</button></div>'+
+        '<h3>🧭 Путешествие</h3>'+
+        '<p class="qcard-line">Открыто <b>'+openedCount()+' из '+islandList().length+'</b> островков'+
+        (nx?(', плыть к: <b>«'+nx.isl.name+'»</b>'):', весь архипелаг открыт! 👑')+'</p>'+
+        '<div class="qcard-btns"><button class="btn primary small" id="btn-to-journey">⛵ В путь!</button></div>'+
       '</div>'+
     '</div>'+
     '<div class="qcard collect-card">'+
       '<div class="qcard-emoji">🏆</div>'+
       '<div class="qcard-body">'+
-        '<h3>Коллекция: '+state.name+'</h3>'+
-        '<p class="hint-text">Наклеек: <b>'+state.stickers.length+'</b> — обычных, блестящих ✨ ('+shinies+') и сказочных 👑 ('+legends+'). '+
-        'Медалей: <b>'+(state.medals||[]).length+' из '+MEDALS.length+'</b>. Сердечек за старание: <b>'+(state.hearts||0)+'</b>. '+
-        (toChest>0?('До сундучка 🎁: ещё '+toChest+' пятёрк'+(toChest===1?'а':'и')+'.'):'Сундучок 🎁 готов открыться!')+'</p>'+
-        '<div class="qcard-btns"><button class="btn" id="btn-to-diary">📔 Открыть дневник</button></div>'+
+        '<h3>Коллекция '+state.name+'</h3>'+
+        '<p class="qcard-line">Наклеек <b>'+state.stickers.length+'</b> (✨ '+shinies+', 👑 '+legends+'), '+
+        'медалей <b>'+(state.medals||[]).length+' из '+MEDALS.length+'</b>, сердечек <b>'+(state.hearts||0)+'</b>. '+
+        (toChest>0?('До сундучка 🎁: ещё '+toChest+'.'):'Сундучок 🎁 готов!')+'</p>'+
+        '<div class="qcard-btns"><button class="btn small" id="btn-to-diary">📔 Дневник</button></div>'+
       '</div>'+
     '</div>';
   const bw=$('#btn-wheel'); if(bw) bw.addEventListener('click',()=>{ ac(); spinWheel(); });

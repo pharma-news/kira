@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Кира готовится к школе — обучающие игры</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%92%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="stylesheet" href="styles.css?v=27">
 </head>
 <body>
 
@@ -47,23 +47,19 @@
       <div class="hero-text">
         <div class="hero-kicker">💗 Программа подготовки к школе</div>
         <h1>Привет, <span id="kid-name-hero">Кира</span>! <span class="wave">👋</span></h1>
-        <p>Давай играть и учиться, как в школе. За каждое старание ты получаешь
-           звёздочки ⭐ и настоящие <b>пятёрки</b> — их ставит тебе сама учительница.</p>
         <div class="levelbar">
           <div class="levelbar-top">
             <span id="level-name">🌱 Новенькая</span>
             <span class="levelbar-xp" id="level-xp">0 / 25 XP</span>
           </div>
           <div class="xp-track"><div class="xp-fill" id="xp-fill"></div></div>
-          <div class="hero-level" id="hero-level"></div>
         </div>
       </div>
       <div class="hero-side">
-        <div class="medal" id="hero-medal">🏆</div>
-        <div id="hero-summary"></div>
+        <div class="hero-level" id="hero-level"></div>
+        <div class="hero-medals" id="hero-medals"></div>
       </div>
     </div>
-    <div class="hero-medals" id="hero-medals"></div>
     <div class="quick-row" id="quick-row"></div>
     <div id="subjects"></div>
   </section>
@@ -78,31 +74,57 @@
       </div>
       <div class="jhead-side">
         <div class="jsail">⛵</div>
-        <div class="jcount"><b id="j-opened">0</b> из <b id="j-total">15</b> островков<br>
+        <div class="jcount"><b id="j-opened">0</b> из <b id="j-total">15</b> островков
           <small id="j-tasks">0 из 75 заданий пройдено</small></div>
       </div>
     </div>
     <div class="jbar"><div class="jbar-fill" id="j-bar"></div></div>
 
-    <h3 class="jmap-title">Карта плавания <small id="j-map-hint">нажми на островок, чтобы плыть туда</small></h3>
-    <div class="jmap" id="jmap"></div>
+    <!-- попугай-помощник: подсказывает, советует и радуется успехам -->
+    <div class="parrot-strip" id="parrot-strip">
+      <button class="parrot parrot-big" id="parrot-btn" type="button"
+              title="Попугай Паша — нажми, он подскажет, куда плыть">
+        <span class="parrot-art"></span>
+        <span class="parrot-name">Попугай Паша</span>
+      </button>
+      <div class="parrot-bubble" id="parrot-say" aria-live="polite"></div>
+      <div class="parrot-tally" id="parrot-tally"></div>
+    </div>
+
+    <div class="jmap-head">
+      <h3 class="jmap-title">Карта плавания</h3>
+      <small id="j-map-hint">нажми на островок — на нём откроется дорожка заданий</small>
+      <div class="jmap-legend">
+        <span class="lg lg-cur">⛵ где Кира</span>
+        <span class="lg lg-next">➡ куда плыть</span>
+        <span class="lg lg-open">⚓ открыт</span>
+        <span class="lg lg-lock">🔒 закрыт</span>
+      </div>
+    </div>
+    <div class="jmap-wrap">
+      <div class="jmap" id="jmap"></div>
+    </div>
 
     <div id="jisland"></div>
 
-    <div class="prival">
-      <div class="prival-title">🏕️ Привал — тут всегда можно отдохнуть</div>
-      <div class="prival-btns">
-        <button class="btn" id="j-warmup">👟 Зарядка на месте</button>
-        <button class="btn" id="j-eyes">👀 Глазкам отдых</button>
+    <details class="fold fold-prival" id="prival-fold">
+      <summary>🏕️ Привал — тут всегда можно отдохнуть <span class="fold-caret">▾</span></summary>
+      <div class="fold-body">
+        <div class="prival-btns">
+          <button class="btn" id="j-warmup">👟 Зарядка на месте</button>
+          <button class="btn" id="j-eyes">👀 Глазкам отдых</button>
+        </div>
+        <p class="hint-text">Зарядка и глазки в маршрут не входят: они нужны между играми, а не вместо них.</p>
       </div>
-      <p class="hint-text">Зарядка и глазки в маршрут не входят: они нужны между играми, а не вместо них.</p>
-    </div>
+    </details>
 
-    <div class="panel panel-wide jadult-note">
-      <h3>👩🏻 Как устроен маршрут</h3>
-      <p class="hint-text" id="j-note"></p>
-      <div class="table-wrap"><table class="book-table" id="j-table"></table></div>
-    </div>
+    <details class="fold fold-adult" id="jadult-fold">
+      <summary>👩🏻 Как устроен маршрут</summary>
+      <div class="fold-body">
+        <p class="hint-text" id="j-note"></p>
+        <div class="table-wrap"><table class="book-table j-table" id="j-table"></table></div>
+      </div>
+    </details>
   </section>
 
   <!-- ================= ИГРА ================= -->
@@ -116,6 +138,14 @@
         <button class="btn small" id="btn-repeat" title="Повторить задание голосом">🔊 Повтори</button>
         <button class="btn small warn" id="btn-hint" title="Показать подсказку">💡 Подсказка</button>
       </div>
+    </div>
+    <div class="parrot-pal hidden" id="parrot-pal">
+      <button class="parrot parrot-small" id="parrot-game-btn" type="button"
+              title="Попугай Паша: подскажет, повторит задание и посчитает звёздочки">
+        <span class="parrot-art"></span>
+        <span class="parrot-name">Паша</span>
+      </button>
+      <div class="parrot-bubble" id="parrot-game-say" aria-live="polite"></div>
     </div>
     <div id="stage"></div>
     <div class="caption" id="caption" aria-live="polite"></div>
@@ -310,7 +340,7 @@
     <div class="res-journey hidden" id="res-journey"></div>
     <div class="modal-btns">
       <button class="btn primary" id="res-again">Играть ещё раз</button>
-      <button class="btn hidden" id="res-journey-go">➡ Следующее задание островка</button>
+      <button class="btn primary big glow hidden" id="res-journey-go">➡ Следующее задание островка</button>
       <button class="btn" id="res-next">Другая игра</button>
       <button class="btn ghost" id="res-close">В дневник</button>
     </div>
@@ -342,9 +372,11 @@
      грузятся до app.js, чтобы главная сразу показывала все игры -->
 <script src="data4.js?v=20"></script>
 <!-- архипелаг: 15 островков по 5 заданий (игра-путешествие), грузится до app.js -->
-<script src="islands.js?v=20"></script>
-<script src="audio/manifest.js?v=20"></script>
-<script src="app.js?v=20"></script>
-<script src="gen4.js?v=20"></script>
+<script src="islands.js?v=27"></script>
+<!-- Попугай Паша — живой помощник в путешествии -->
+<script src="parrot.js?v=27"></script>
+<script src="audio/manifest.js?v=27"></script>
+<script src="app.js?v=27"></script>
+<script src="gen4.js?v=27"></script>
 </body>
 </html>

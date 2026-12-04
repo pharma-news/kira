@@ -182,41 +182,37 @@ h3{font-size:1.22rem; margin:20px 0 10px}
 
 /* --------------------------- ГЛАВНАЯ --------------------------- */
 .hero{
-  display:flex; gap:20px; align-items:center; justify-content:space-between;
+  display:flex; gap:16px; align-items:center; justify-content:space-between;
   background:var(--grad-hero); border:1px solid var(--line);
-  border-radius:var(--radius-lg); padding:20px 24px; margin-bottom:16px; box-shadow:var(--shadow);
+  border-radius:var(--radius-lg); padding:14px 18px; margin-bottom:12px; box-shadow:var(--shadow);
 }
-.hero-kicker{font-size:.76rem; letter-spacing:1.3px; text-transform:uppercase; color:var(--pink); font-weight:700}
-.hero h1{margin:2px 0 6px; font-size:2.1rem}
+.hero-kicker{font-size:.7rem; letter-spacing:1.2px; text-transform:uppercase; color:var(--pink); font-weight:700}
+.hero h1{margin:2px 0 8px; font-size:1.55rem}
 .hero h1 #kid-name-hero{color:var(--pink)}
 .wave{display:inline-block; animation:wave 2.6s ease-in-out infinite; transform-origin:70% 70%}
-.hero p{margin:0; font-size:1.02rem; max-width:660px}
-.hero-level{margin-top:12px; display:flex; gap:8px; flex-wrap:wrap}
-.badge{padding:.35rem .7rem; border-radius:var(--radius-pill); background:var(--card);
-  border:1px solid var(--line); font-size:.85rem; box-shadow:var(--shadow-soft)}
-.hero-side{display:flex; align-items:center; gap:18px}
-.medal{font-size:3.4rem; animation:bob 3.4s ease-in-out infinite}
-#hero-summary{font-size:.92rem; line-height:1.7}
-.sum-note{color:var(--pink); font-weight:600; margin-top:4px}
-.hero-medals{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0 0 16px; padding:10px 14px;
-  background:var(--card); border:1px dashed var(--pink-3); border-radius:16px; box-shadow:var(--shadow-soft);
-  font-size:.85rem; color:var(--muted)}
-.hero-medals .hm-label{font-weight:700; color:var(--ink)}
-.hero-medals .hm-empty{color:var(--muted)}
-.medal-mini{display:inline-flex; align-items:center; gap:5px; padding:.3rem .6rem; border-radius:var(--radius-pill);
-  border:1px solid var(--line); background:var(--card-2); font-size:.82rem; color:var(--ink)}
-.medal-mini.got{border-color:var(--gold-line); background:var(--gold-bg)}
-.medal-mini.legend.got{border-color:var(--gold); box-shadow:0 4px 10px rgba(233,167,42,.25)}
-
-.levelbar{margin-top:14px; background:var(--card); border:1px solid var(--line); border-radius:16px;
-  padding:12px 14px; max-width:660px; box-shadow:var(--shadow-soft)}
-.levelbar-top{display:flex; justify-content:space-between; font-size:.95rem; font-weight:700; margin-bottom:8px}
+.hero-side{display:flex; flex-direction:column; gap:8px; min-width:260px; max-width:520px}
+.hero-level{display:flex; gap:6px; flex-wrap:wrap}
+.badge{padding:.3rem .62rem; border-radius:var(--radius-pill); background:var(--card);
+  border:1px solid var(--line); font-size:.8rem; box-shadow:var(--shadow-soft)}
+.levelbar{background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:10px 12px; box-shadow:var(--shadow-soft)}
+.levelbar-top{display:flex; justify-content:space-between; font-size:.9rem; font-weight:700; margin-bottom:6px}
 .levelbar-xp{color:var(--muted); font-weight:600}
-.xp-track{height:12px; border-radius:var(--radius-pill); background:var(--bg-2); border:1px solid var(--line); overflow:hidden}
+.xp-track{height:10px; border-radius:var(--radius-pill); background:var(--bg-2); border:1px solid var(--line); overflow:hidden}
 .xp-fill{height:100%; width:4%; border-radius:var(--radius-pill);
   background:linear-gradient(90deg,var(--pink-2),var(--pink),var(--lilac));
   transition:width .6s cubic-bezier(.2,.9,.3,1)}
 .xp-fill.full{background:linear-gradient(90deg,var(--gold),var(--pink),var(--lilac))}
+
+/* медали — одна короткая строка, а не отдельная полка */
+.hero-medals{display:flex; gap:6px; flex-wrap:wrap; align-items:center;
+  font-size:.78rem; color:var(--muted)}
+.hero-medals .hm-label{font-weight:700; color:var(--ink)}
+.hero-medals .hm-empty{color:var(--muted)}
+.medal-mini{display:inline-flex; align-items:center; gap:4px; padding:.25rem .5rem; border-radius:var(--radius-pill);
+  border:1px solid var(--line); background:var(--card-2); font-size:.76rem; color:var(--ink)}
+.medal-mini.got{border-color:var(--gold-line); background:var(--gold-bg)}
+.medal-mini.legend.got{border-color:var(--gold); box-shadow:0 4px 10px rgba(233,167,42,.25)}
 
 /* полки медалей и наклеек */
 .medal-shelf{display:flex; gap:8px; flex-wrap:wrap; background:var(--card); border:1px dashed var(--pink-3);
@@ -229,53 +225,57 @@ h3{font-size:1.22rem; margin:20px 0 10px}
 .medal-chip.got{border:1.5px solid var(--pink-3); background:var(--bg-2); box-shadow:0 6px 14px var(--ring)}
 .medal-chip.got .m-e{animation:shine 2.6s ease-in-out infinite}
 .medal-chip.got.legend{border-color:var(--gold); background:var(--gold-bg); box-shadow:0 6px 16px rgba(233,167,42,.28)}
-.medal-mini{font-size:1.35rem; line-height:1}
+.res-medals .medal-mini{font-size:1.3rem; line-height:1}
 
-/* карточки-помощники над разделами */
-.quick-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; margin-bottom:18px}
-.qcard{display:flex; gap:14px; align-items:flex-start; background:var(--card); border:1px solid var(--line);
-  border-radius:20px; padding:16px; box-shadow:var(--shadow-soft); position:relative; overflow:hidden}
+/* карточки-помощники: события в одну линию */
+.quick-row{display:flex; gap:10px; align-items:stretch; flex-wrap:wrap; margin-bottom:14px}
+.qcard{display:flex; gap:12px; align-items:center; flex:1 1 240px; min-width:220px;
+  background:var(--card); border:1px solid var(--line);
+  border-radius:16px; padding:11px 14px; box-shadow:var(--shadow-soft); position:relative; overflow:hidden}
 .qcard::after{content:''; position:absolute; inset:auto -30% -60% -30%; height:120%;
   background:radial-gradient(closest-side, var(--ring), transparent 70%)}
-.qcard h3{margin:0 0 4px; font-size:1.1rem}
-.qcard-emoji{font-size:2.4rem; line-height:1; z-index:1}
-.wheel-card .wheel-emoji{font-size:2.7rem; animation:spinSlow 9s linear infinite}
+.qcard h3{margin:0 0 3px; font-size:1rem}
+.qcard-emoji{font-size:1.7rem; line-height:1; z-index:1}
+.wheel-card .wheel-emoji{font-size:1.9rem; animation:spinSlow 9s linear infinite}
 @keyframes spinSlow{to{transform:rotate(360deg)}}
-.qcard-body{z-index:1; flex:1}
-.qcard-btns{margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center}
-.wheel-strip{margin-top:10px; padding:.55rem .7rem; border-radius:12px; background:var(--bg-2);
-  border:1px dashed var(--pink-3); font-size:1rem; font-weight:700; min-height:24px}
+.qcard-body{z-index:1; flex:1; min-width:0}
+.qcard-line{margin:0; font-size:.82rem; line-height:1.35; color:var(--muted)}
+.qcard-btns{margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.wheel-strip{padding:.4rem .6rem; border-radius:10px; background:var(--bg-2);
+  border:1px dashed var(--pink-3); font-size:.85rem; font-weight:700; min-height:22px}
 .daily-card.done{border-color:var(--ok-line); background:var(--ok-bg)}
 
-.subject{margin:0 0 22px; border-radius:var(--radius); background:var(--card); border:1px solid var(--line);
-  border-top:5px solid var(--c,var(--pink)); padding:16px 18px 18px; box-shadow:var(--shadow)}
-.subject h2{margin:0; font-size:1.4rem; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
-.s-emoji{font-size:1.7rem}
-.s-title{flex:1; min-width:180px}
-.s-progress{position:relative; min-width:150px; height:22px; border-radius:var(--radius-pill);
+.subject{margin:0 0 10px; border-radius:var(--radius); background:var(--card); border:1px solid var(--line);
+  border-top:4px solid var(--c,var(--pink)); padding:12px 14px 14px; box-shadow:var(--shadow-soft)}
+.subject.collapsed{padding:10px 14px}
+.subject h2{margin:0; font-size:1.12rem; display:flex; align-items:center; gap:9px; flex-wrap:wrap}
+.s-emoji{font-size:1.35rem}
+.s-title{flex:1; min-width:150px}
+.s-count{font-size:.78rem; font-weight:700; color:var(--muted)}
+.s-progress{position:relative; min-width:130px; height:20px; border-radius:var(--radius-pill);
   background:var(--bg-2); overflow:hidden; border:1px solid var(--line)}
 .s-bar{position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,var(--pink-3),var(--c,var(--pink))); transition:width .5s ease}
 .s-bar-txt{position:relative; display:flex; align-items:center; justify-content:center; height:100%;
-  font-size:.78rem; font-weight:700; color:var(--ink)}
-.subject-desc{margin:6px 0 14px; color:var(--muted); font-size:.92rem}
-.games{display:grid; grid-template-columns:repeat(auto-fill,minmax(232px,1fr)); gap:12px}
+  font-size:.74rem; font-weight:700; color:var(--ink)}
+.subject-desc{margin:6px 0 12px; color:var(--muted); font-size:.88rem}
+.games{display:grid; grid-template-columns:repeat(auto-fill,minmax(196px,1fr)); gap:10px}
 .game-card{
   text-align:left; border:1px solid var(--line); background:var(--card-2);
-  border-radius:16px; padding:14px 14px 12px; cursor:pointer; position:relative; transition:.16s; color:var(--ink);
+  border-radius:13px; padding:11px 12px 10px; cursor:pointer; position:relative; transition:.16s; color:var(--ink);
 }
 .game-card:hover{transform:translateY(-3px); border-color:var(--c,var(--pink)); box-shadow:var(--shadow)}
 .game-card.daily-hot{border-color:var(--pink); background:var(--bg-2); box-shadow:0 10px 20px var(--ring)}
 .game-card.daily-hot::before{
-  content:'💗 задание дня'; position:absolute; top:10px; right:10px; z-index:2;
-  font-size:.72rem; font-weight:800; letter-spacing:.3px; color:#fff;
-  background:var(--grad-pink); padding:4px 9px; border-radius:var(--radius-pill);
+  content:'💗 задание дня'; position:absolute; top:8px; right:8px; z-index:2;
+  font-size:.68rem; font-weight:800; letter-spacing:.3px; color:#fff;
+  background:var(--grad-pink); padding:3px 8px; border-radius:var(--radius-pill);
   box-shadow:0 4px 10px var(--ring);
 }
 .g-flag{position:absolute; top:10px; right:10px; font-size:.72rem; font-weight:800; letter-spacing:.4px;
   color:#fff; background:var(--grad-pink); padding:4px 9px; border-radius:var(--radius-pill)}
-.game-card .g-emoji{font-size:1.9rem; display:block; margin-bottom:6px}
-.game-card .g-title{font-size:1.06rem; font-weight:700; display:block}
-.game-card .g-desc{font-size:.82rem; color:var(--muted); display:block; margin:4px 0 8px; line-height:1.4}
+.game-card .g-emoji{font-size:1.5rem; display:block; margin-bottom:4px}
+.game-card .g-title{font-size:.98rem; font-weight:700; display:block}
+.game-card .g-desc{font-size:.78rem; color:var(--muted); display:block; margin:3px 0 7px; line-height:1.35}
 .game-card .g-book{font-size:.74rem; color:var(--lilac); display:block; margin-bottom:9px}
 .game-card .g-foot{display:flex; align-items:center; justify-content:space-between; gap:8px}
 .mini-grade{font-weight:800; font-size:.92rem; width:32px; height:32px; border-radius:50%;
@@ -793,15 +793,25 @@ td.grade.g3{color:var(--sky)}
 }
 
 /* --- Улучшения UX: фильтр тем, сворачивание разделов, цвета карандаша --- */
-.hub-topics{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 18px}
-.hub-topics .ht{font:inherit; font-size:.86rem; font-weight:700; padding:.48rem .95rem; border-radius:var(--radius-pill);
-  border:1.5px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; transition:.15s; min-height:40px}
+.hub-filter{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 10px; padding:10px 13px;
+  background:var(--card); border:1.5px dashed var(--pink-3); border-radius:14px; box-shadow:var(--shadow-soft)}
+.hub-filter .hf-label{font-size:.84rem; color:var(--muted); margin-right:auto}
+.hub-filter .hf{font:inherit; font-size:.84rem; font-weight:700; padding:.42rem .85rem; border-radius:var(--radius-pill);
+  border:1px solid var(--line); background:var(--card-2); color:var(--ink); cursor:pointer; transition:.15s}
+.hub-filter .hf:hover{border-color:var(--pink); transform:translateY(-1px)}
+.hub-filter .hf.on{background:var(--grad-pink); color:#fff; border-color:transparent; box-shadow:0 6px 14px var(--ring)}
+.hub-topics{display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0 0 12px}
+.hub-topics .ht{font:inherit; font-size:.84rem; font-weight:700; padding:.42rem .85rem; border-radius:var(--radius-pill);
+  border:1.5px solid var(--line); background:var(--card); color:var(--text); cursor:pointer; transition:.15s; min-height:36px}
 .hub-topics .ht:hover{border-color:var(--pink); transform:translateY(-1px)}
 .hub-topics .ht.on{background:var(--grad-pink); color:#fff; border-color:transparent; box-shadow:0 6px 14px var(--ring)}
 .subject h2{cursor:pointer; user-select:none}
-.subject .s-toggle{font-size:.95rem; color:var(--muted); margin-left:4px; transition:transform .15s}
+.subject .s-toggle{font-size:.9rem; color:var(--muted); margin-left:2px; transition:transform .15s}
 .subject.collapsed .games, .subject.collapsed .subject-desc{display:none}
 .subject.collapsed .s-toggle{transform:rotate(-90deg)}
+.subject .s-hint{display:none; margin:6px 0 0; font-size:.8rem; color:var(--muted)}
+.subject.collapsed .s-hint{display:block}
+.s-count{font-size:.78rem; font-weight:700; color:var(--muted)}
 .trace-colors{display:flex; gap:8px; align-items:center}
 .trace-color{width:34px; height:34px; border-radius:50%; border:3px solid transparent; cursor:pointer; transition:.15s; padding:0}
 .trace-color:hover{transform:scale(1.1)}
@@ -827,56 +837,106 @@ td.grade.g3{color:var(--sky)}
 .jhead{display:flex; gap:20px; align-items:center; justify-content:space-between;
   background:linear-gradient(120deg,#dff1ff,#e9f7ff 46%,#f1ecff);
   border:1px solid var(--line); border-radius:var(--radius-lg);
-  padding:20px 24px; margin-bottom:14px; box-shadow:var(--shadow)}
+  padding:16px 20px; margin-bottom:12px; box-shadow:var(--shadow)}
 html[data-theme=dark] .jhead{background:linear-gradient(120deg,#182a46,#1a2440 46%,#2a2244)}
-.jhead h1{margin:2px 0 6px; font-size:2rem}
-.jhead p{margin:0; font-size:1rem; max-width:640px; color:var(--ink)}
+.jhead h1{margin:2px 0 6px; font-size:1.8rem}
+.jhead p{margin:0; font-size:.95rem; max-width:620px; color:var(--ink)}
 .jhead-side{display:flex; align-items:center; gap:16px}
-.jsail{font-size:3.1rem; line-height:1; animation:bob 3.6s ease-in-out infinite}
-.jcount{font-size:1.02rem; font-weight:800; color:var(--ink); text-align:right}
+.jsail{font-size:2.8rem; line-height:1; animation:bob 3.6s ease-in-out infinite}
+.jcount{font-size:1rem; font-weight:800; color:var(--ink); text-align:right}
 .jcount small{display:block; color:var(--muted); font-weight:600; font-size:.82rem; margin-top:4px}
 .jbar{height:12px; border-radius:var(--radius-pill); background:var(--bg-2);
-  border:1px solid var(--line); overflow:hidden; margin:0 0 18px}
+  border:1px solid var(--line); overflow:hidden; margin:0 0 16px}
 .jbar-fill{height:100%; width:2%; border-radius:var(--radius-pill);
   background:linear-gradient(90deg,#38b6ff,#2fa87c,var(--gold));
   transition:width .6s cubic-bezier(.2,.9,.3,1)}
 
-/* карта: море с волнами, островки стоят «рассыпью» по маршруту */
-.jmap-title{margin:8px 0 10px}
-.jmap-title small{font-weight:600; color:var(--muted); font-size:.8rem; margin-left:10px}
-.jmap{position:relative; display:flex; flex-wrap:wrap; gap:16px 12px; align-items:flex-start;
-  padding:24px 16px 26px; border-radius:var(--radius-lg); border:1px solid var(--line);
+/* карта плавания: море 1000 × 700, три ровных ряда островков по пять */
+.jmap-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:10px 2px 10px}
+.jmap-title{margin:0; font-size:1.15rem}
+.jmap-head small{font-weight:600; color:var(--muted); font-size:.82rem}
+.jmap-legend{display:flex; gap:8px; flex-wrap:wrap; margin-left:auto}
+.jmap-legend .lg{display:inline-flex; align-items:center; gap:5px; padding:.35rem .7rem;
+  border-radius:var(--radius-pill); border:1px solid var(--line); background:var(--card-2);
+  font-size:.78rem; font-weight:600; color:var(--ink)}
+.lg-cur{background:var(--bg-2); border-color:var(--pink-3); color:var(--pink)}
+.lg-open{background:var(--ok-bg); border-color:var(--ok-line); color:var(--mint)}
+.jmap-wrap{overflow-x:auto; padding:4px 2px 8px; scrollbar-width:thin}
+.jmap{position:relative; min-width:600px; aspect-ratio:5/4; border-radius:var(--radius-lg);
+  border:1px solid var(--sky-line); box-shadow:var(--shadow-soft);
   background:
-    radial-gradient(120% 90% at 50% -18%, rgba(56,182,255,.16), transparent 62%),
-    repeating-linear-gradient(180deg, transparent 0 21px, rgba(63,135,224,.10) 21px 22px),
-    linear-gradient(180deg,#eaf6ff,#f7fbff);
-  box-shadow:var(--shadow-soft)}
+    radial-gradient(120% 80% at 50% -10%, rgba(56,182,255,.30), transparent 62%),
+    radial-gradient(90% 60% at 8% 108%, rgba(47,168,124,.18), transparent 60%),
+    linear-gradient(180deg,#c6e2f5 0%, #b3d6ec 42%, #d8ecf7 100%)}
 html[data-theme=dark] .jmap{
   background:
-    radial-gradient(120% 90% at 50% -18%, rgba(127,183,255,.16), transparent 62%),
-    repeating-linear-gradient(180deg, transparent 0 21px, rgba(127,183,255,.10) 21px 22px),
-    linear-gradient(180deg,#17223a,#131a2b)}
-.isle{position:relative; flex:0 0 auto; width:130px; min-height:132px; cursor:pointer; font:inherit;
-  display:flex; flex-direction:column; align-items:center; gap:4px; padding:24px 8px 16px;
-  border-radius:20px; border:1.5px solid var(--line); background:var(--card); color:var(--ink);
-  box-shadow:var(--shadow-soft); transition:.16s; animation:cardPop .22s ease}
-.isle::before{content:''; position:absolute; left:12px; right:12px; bottom:9px; height:14px;
-  border-radius:60% 60% 14px 14px; background:var(--c,var(--sky)); opacity:.26}
-.isle .isle-num{position:absolute; top:7px; left:10px; font-size:.72rem; font-weight:800; color:var(--muted)}
-.isle .isle-e{font-size:2rem; line-height:1.1}
-.isle .isle-name{font-size:.78rem; font-weight:800; text-align:center; line-height:1.25; z-index:1}
-.isle .isle-status{font-size:.72rem; font-weight:700; color:var(--muted); text-align:center; z-index:1}
-.isle:hover{transform:translateY(-3px); border-color:var(--c,var(--pink))}
-.isle.cur{border-color:var(--c,var(--pink)); background:var(--bg-2);
-  box-shadow:0 12px 24px var(--ring); transform:translateY(-5px) scale(1.04)}
-.isle.opened{border-color:var(--mint)}
-.isle.opened::after{content:'⚓'; position:absolute; top:6px; right:10px; font-size:.9rem}
-.isle.locked{cursor:not-allowed; opacity:.72; filter:grayscale(.35)}
-.isle.locked .isle-name, .isle.locked .isle-status{color:var(--ink)}
-.isle.locked:hover{transform:none}
-.isle .isle-boat{position:absolute; top:-20px; left:50%; transform:translateX(-50%);
-  font-size:1.3rem; animation:bob 2.8s ease-in-out infinite}
-.isle:nth-child(even){margin-top:18px}
+    radial-gradient(120% 80% at 50% -10%, rgba(127,183,255,.22), transparent 62%),
+    radial-gradient(90% 60% at 8% 108%, rgba(102,217,180,.14), transparent 60%),
+    linear-gradient(180deg,#141f36 0%, #182742 45%, #1c2f4a 100%)}
+.sea{position:absolute; inset:0; width:100%; height:100%}
+.sea-wave{fill:none; stroke:rgba(255,255,255,.55); stroke-width:3; animation:waveDrift 9s ease-in-out infinite}
+.sea-wave:nth-child(2n){animation-duration:13s; animation-direction:reverse}
+html[data-theme=dark] .sea-wave{stroke:rgba(127,183,255,.30)}
+@keyframes waveDrift{0%{transform:translateX(-26px)}50%{transform:translateX(26px)}100%{transform:translateX(-26px)}}
+.sea-guest{font-size:22px; opacity:.55}
+.route{fill:none; stroke:rgba(240,120,60,.62); stroke-width:3.4; stroke-dasharray:12 9; stroke-linecap:round;
+  animation:routeFlow 2.6s linear infinite}
+.route.done{stroke:var(--mint); stroke-dasharray:5 11}
+@keyframes routeFlow{to{stroke-dashoffset:-42}}
+.jboat{position:absolute; z-index:4; transform:translate(-50%,-118%);
+  transition:left .9s cubic-bezier(.25,.9,.3,1), top .9s cubic-bezier(.25,.9,.3,1)}
+.jboat-e{display:block; font-size:1.85rem; animation:bob 2.6s ease-in-out infinite}
+.jboat-wake{display:block; width:34px; height:10px; margin:3px auto 0; border-radius:50%;
+  background:rgba(255,255,255,.75); box-shadow:0 0 0 5px rgba(255,255,255,.28)}
+
+/* островок на карте: песочный холмик, пальма, флажок и ровная карточка подписи */
+.isle{position:absolute; z-index:3; width:17%; min-width:112px; max-width:190px;
+  transform:translate(-50%,-50%); border:0; background:none; cursor:pointer; font:inherit;
+  color:var(--ink); text-align:center; padding:0}
+.isle-art{width:88%; height:auto; display:block; margin:0 auto; animation:isleBob 5.2s ease-in-out infinite}
+.isle-foam{fill:rgba(255,255,255,.6)}
+html[data-theme=dark] .isle-foam{fill:rgba(179,214,255,.22)}
+.isle-refl{fill:rgba(56,182,255,.38)}
+.isle-grass{fill:none; stroke:#6fa06a; stroke-width:2.2; stroke-linecap:round}
+html[data-theme=dark] .isle-grass{stroke:#8fb98c}
+.isle-sand{fill:#f3e1c1; stroke:#c7a479; stroke-width:2.2}
+.isle-sandhi{fill:#fbf1e2}
+.isle-trunk{fill:none; stroke:#8b6a45; stroke-width:3; stroke-linecap:round}
+.isle-leaf{fill:none; stroke:#2fa84f; stroke-width:3; stroke-linecap:round}
+.isle-pole{fill:none; stroke:#8b6a45; stroke-width:2.4}
+.isle-flag{fill:var(--c,var(--pink))}
+.isle-emoji{font-size:20px; text-anchor:middle}
+.isle-lock{font-size:18px; text-anchor:middle}
+html[data-theme=dark] .isle-sand{fill:#a98a63; stroke:#6d5738}
+html[data-theme=dark] .isle-sandhi{fill:#c6a97f}
+html[data-theme=dark] .isle-leaf{stroke:#66d9a4}
+.isle-label{display:grid; grid-template-columns:auto 1fr; gap:6px; align-items:center;
+  margin-top:5px; padding:6px 9px; border-radius:12px; background:var(--card);
+  border:1px solid var(--line); box-shadow:var(--shadow-soft); min-height:44px}
+.isle-num{display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px;
+  border-radius:50%; font-size:.72rem; font-weight:800; color:#fff;
+  background-image:linear-gradient(rgba(24,14,34,.42),rgba(24,14,34,.42)),
+                   linear-gradient(140deg,var(--c,var(--pink)),var(--c,var(--pink)))}
+.isle-name{font-size:.76rem; font-weight:800; line-height:1.25; text-align:left}
+.isle-status{grid-column:1/-1; font-size:.7rem; font-weight:700; color:var(--muted)}
+.isle:hover .isle-art{transform:translateY(-5px) scale(1.06)}
+.isle:hover .isle-label{border-color:var(--c,var(--pink))}
+.isle:focus-visible{outline:3px solid var(--pink); outline-offset:3px; border-radius:12px}
+.isle.cur::after{content:''; position:absolute; inset:-4px; border-radius:14px;
+  border:2px dashed var(--c,var(--pink)); opacity:.55}
+.isle.cur .isle-name{color:var(--c,var(--pink))}
+.isle.opened .isle-refl{fill:rgba(47,168,124,.3)}
+.isle.opened .isle-label{border-color:var(--ok-line); background:var(--ok-bg)}
+.isle.locked{opacity:.6}
+.isle.locked .isle-art{filter:grayscale(.6)}
+.isle.locked .isle-name{color:var(--muted)}
+.isle.locked:hover .isle-art{transform:none}
+.isle-here{display:inline-block; font-size:.66rem; font-weight:800; color:#fff;
+  background:var(--c,var(--pink)); border-radius:999px; padding:3px 9px; margin-top:5px}
+.isle-arrow{display:inline-block; font-size:.68rem; font-weight:800; color:var(--pink); margin-top:5px;
+  animation:arrowNudge 1.4s ease-in-out infinite}
+@keyframes isleBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes arrowNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
 
 /* сам островок: пять заданий-камешков */
 .island{margin:20px 0 0; padding:20px; border-radius:var(--radius-lg); background:var(--card);
@@ -894,36 +954,98 @@ html[data-theme=dark] .jmap{
   font-size:.78rem; border:1.5px dashed var(--line); color:var(--muted); background:var(--card-2)}
 .jd.on{border-style:solid; border-color:var(--mint); background:var(--ok-bg); color:var(--mint)}
 .island-meter-txt{font-size:.9rem; font-weight:700; color:var(--muted)}
-.stones{display:grid; grid-template-columns:repeat(auto-fill,minmax(184px,1fr)); gap:12px; margin:18px 0 2px}
-.stone{position:relative; cursor:pointer; font:inherit; color:var(--ink); text-align:left;
-  display:flex; flex-direction:column; gap:3px; padding:26px 12px 12px;
-  border-radius:16px; border:1.5px solid var(--line); background:var(--card-2);
-  box-shadow:var(--shadow-soft); transition:.16s; animation:cardPop .22s ease}
-.stone:hover{transform:translateY(-3px); border-color:var(--pink); box-shadow:var(--shadow)}
-.stone-num{position:absolute; top:-11px; left:12px; width:27px; height:27px; border-radius:50%;
-  display:inline-flex; align-items:center; justify-content:center; font-size:.8rem; font-weight:800;
+/* дорожка заданий островка: пять карточек на одной линии */
+.island-trail{position:relative; margin:14px 0 4px; padding:14px 12px 18px; border-radius:18px;
+  border:1px solid var(--sky-line); background:linear-gradient(180deg,#e7f3ff,#f6fbff)}
+html[data-theme=dark] .island-trail{background:linear-gradient(180deg,#16233b,#1d2b44)}
+.island-trail-art{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
+.island-ground{position:absolute; inset:0; width:100%; height:100%; opacity:.5}
+.g-sand{fill:#f3e1c1}
+html[data-theme=dark] .g-sand{fill:#a98a63}
+.g-line{fill:none; stroke:#c7a479; stroke-width:2.5}
+.g-palm{fill:none; stroke:#8b6a45; stroke-width:3.4; stroke-linecap:round}
+.g-palmleaf{fill:none; stroke:#2fa84f; stroke-width:3; stroke-linecap:round}
+html[data-theme=dark] .g-palmleaf{stroke:#66d9a4}
+.g-rock{fill:#d8c8b0; opacity:.7}
+.trail-row{position:relative; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; z-index:1}
+.trail-row::before{content:''; position:absolute; left:8px; right:8px; top:50%; height:3px;
+  background:repeating-linear-gradient(90deg,var(--c,var(--pink)) 0 9px,transparent 9px 18px); opacity:.45}
+.node{position:relative; min-height:124px; padding:10px 12px 9px; border-radius:16px;
+  border:1.6px solid var(--line); background:var(--card); color:var(--ink); font:inherit;
+  cursor:pointer; text-align:left; box-shadow:var(--shadow-soft); transition:.16s;
+  display:flex; flex-direction:column; gap:5px}
+.node:hover{transform:translateY(-4px); border-color:var(--pink); box-shadow:var(--shadow)}
+.node:focus-visible{outline:3px solid var(--pink); outline-offset:3px}
+.node-num{display:inline-flex; width:22px; height:22px; border-radius:50%; font-size:.7rem; font-weight:800;
   color:#fff; box-shadow:var(--shadow-soft);
   /* цвет островка часто светлый: затемняем подложку, чтобы белая цифра читалась */
-  background-image:linear-gradient(rgba(24,14,34,.46),rgba(24,14,34,.46)),
+  background-image:linear-gradient(rgba(24,14,34,.42),rgba(24,14,34,.42)),
                    linear-gradient(140deg,var(--c,var(--pink)),var(--c,var(--pink)))}
-.stone-sub{font-size:.7rem; font-weight:800; letter-spacing:.2px; color:var(--muted)}
-.stone-e{font-size:1.7rem; margin:2px 0 3px}
-.stone-title{font-size:1rem; font-weight:800; line-height:1.25}
-.stone-kind{font-size:.72rem; color:var(--muted)}
-.stone-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:9px}
-.stone-go{font-size:.78rem; font-weight:800; color:var(--pink)}
-.stone.done{border-color:var(--ok-line); background:var(--ok-bg)}
-.stone.done .stone-go{color:var(--mint)}
-.stone.pet-card{border-color:var(--pink-3)}
+.node-e{display:block; font-size:1.25rem; line-height:1.1}
+.node-t{display:block; font-size:.85rem; font-weight:800; line-height:1.25}
+.node-kind{display:block; font-size:.7rem; font-weight:600; color:var(--muted)}
+.node-foot{display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:auto}
+.node-go{font-size:.72rem; font-weight:800; color:var(--pink)}
+.node.done{border-color:var(--ok-line); background:var(--ok-bg)}
+.node.done .node-go{color:var(--mint)}
+.node.next{border-color:var(--pink); animation:nextPulse 1.7s ease-in-out infinite}
+.node-flag{position:absolute; right:10px; top:8px; font-size:.7rem; font-weight:800; color:#fff;
+  background:var(--grad-pink); padding:3px 8px; border-radius:var(--radius-pill)}
+@keyframes nextPulse{0%,100%{box-shadow:0 0 0 4px var(--ring)}50%{box-shadow:0 0 0 9px var(--ring)}}
+
+/* ---------- Попугай Паша ---------- */
+.parrot-strip{display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin:14px 0 6px;
+  padding:12px 16px; border-radius:var(--radius); background:var(--card);
+  border:1.5px dashed var(--pink-3); box-shadow:var(--shadow-soft)}
+.parrot{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:96px;
+  border:1.5px solid var(--line); border-radius:14px; background:var(--card-2); color:var(--ink);
+  font:inherit; cursor:pointer; padding:8px 12px}
+.parrot:hover{border-color:var(--pink); transform:translateY(-2px)}
+.parrot .parrot-art{display:block; animation:parrotBob 4.2s ease-in-out infinite}
+.parrot-svg{width:66px; height:66px; display:block}
+.parrot-small .parrot-svg{width:52px; height:52px}
+.parrot-name{font-size:.7rem; font-weight:800; color:var(--muted)}
+.parrot.flap .p-wing{animation:wingFlap .55s ease 2}
+.parrot.flap .p-head{animation:headNod .55s ease 2}
+.parrot.flap .parrot-art{animation:parrotHop .6s ease 2}
+.p-branch{fill:none; stroke:#8b6a45; stroke-width:5; stroke-linecap:round}
+.p-tail{fill:none; stroke:#e0475f; stroke-width:7; stroke-linecap:round}
+.p-body{fill:#e0475f}
+.p-wing{fill:#2fa84f; transform-origin:62px 48px}
+.p-head{fill:#f4c462}
+.p-crest{fill:#ef4f8b}
+.p-beak{fill:#3a3346}
+.p-eye{fill:#fff}
+.p-pupil{fill:#2a2233}
+.p-foot{fill:none; stroke:#8b6a45; stroke-width:4; stroke-linecap:round}
+@keyframes wingFlap{0%{transform:rotate(0)}50%{transform:rotate(-22deg) translateY(-6px)}100%{transform:rotate(0)}}
+@keyframes headNod{0%{transform:translateY(0)}50%{transform:translateY(4px)}100%{transform:translateY(0)}}
+@keyframes parrotHop{0%{transform:translateY(0)}50%{transform:translateY(-7px)}100%{transform:translateY(0)}}
+@keyframes parrotBob{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-3px) rotate(-2deg)}}
+.parrot-bubble{flex:1; min-width:210px; padding:10px 14px; border-radius:14px; background:var(--bg-2);
+  border:1.5px solid var(--pink-3); font-size:.92rem; line-height:1.45; font-weight:600}
+.parrot-tally{font-size:.78rem; font-weight:700; color:var(--muted)}
+.parrot-pal{display:flex; gap:12px; align-items:center; margin:10px 0 14px}
+.parrot-pal .parrot-bubble{flex:1}
 .island-cta{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:16px}
 .btn.big{padding:.75rem 1.3rem; font-size:1.02rem; border-radius:14px}
+.btn.glow{animation:ctaGlow 1.8s ease-in-out infinite}
+@keyframes ctaGlow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 7px var(--ring)}}
 .island-fin{font-weight:800; color:var(--ink); background:var(--gold-bg);
   border:1.5px dashed var(--gold-line); padding:12px 16px; border-radius:16px}
-.prival{margin:20px 0; padding:14px 16px; border-radius:var(--radius);
-  background:var(--bg-2); border:1.5px dashed var(--mint); box-shadow:var(--shadow-soft)}
-.prival-title{font-weight:800; margin-bottom:10px}
-.prival-btns{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px}
-.jadult-note{margin-top:18px}
+/* привал и справка для взрослых — свёрнуты по умолчанию */
+.fold{margin:12px 0; border-radius:var(--radius); background:var(--card);
+  border:1.5px dashed var(--mint); box-shadow:var(--shadow-soft)}
+.fold-adult{border-color:var(--pink-3)}
+.fold summary{display:flex; align-items:center; gap:10px; padding:11px 14px;
+  font-weight:800; font-size:.98rem; color:var(--ink); cursor:pointer; list-style:none}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary .fold-caret{font-size:.85rem; color:var(--muted); transition:transform .15s}
+.fold:not([open]) summary .fold-caret{transform:rotate(-90deg)}
+.fold summary:hover{background:var(--bg-2)}
+.fold-body{padding:0 14px 14px; border-top:1px solid var(--line-2)}
+.fold[open] .fold-body{padding-top:12px}
+.prival-btns{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 8px}
 
 /* островок в модалке оценки */
 .res-journey{margin:14px 0 2px}
@@ -932,6 +1054,8 @@ html[data-theme=dark] .jmap{
 .rj-run{background:var(--bg-2); border:1.5px dashed var(--pink-3)}
 .rj-prize{display:block; margin-top:7px; font-weight:700; color:var(--lilac); font-size:.88rem}
 .rj-dots{margin-top:10px}
+.rj-parrot{margin-top:8px; padding:8px 12px; border-radius:12px; background:var(--card-2);
+  border:1.5px dashed var(--pink-3); font-size:.86rem; font-weight:600; color:var(--ink)}
 
 /* паспорт путешественника в дневнике */
 .passport{background:var(--card); border:1px dashed var(--pink-3); border-radius:16px;
@@ -945,18 +1069,37 @@ html[data-theme=dark] .jmap{
 .pp.got{border-color:var(--gold-line); background:var(--gold-bg)}
 .pp.got .pp-e{animation:shine 3s ease-in-out infinite}
 
-@media (max-width:720px){
+@media (max-width:900px){
+  .trail-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .trail-row::before{display:none}
+  .isle{width:20%; min-width:104px}
+}
+/* на телефоне карта превращается в ровную сетку карточек: так подписи читаются */
+@media (max-width:760px){
+  .jmap-wrap{overflow-x:hidden}
+  .jmap{min-width:0; aspect-ratio:none; display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:12px; padding:14px}
+  .route, .jboat{display:none}
+  .isle{position:static; width:auto; min-width:0; max-width:none; transform:none}
+  .isle-art{width:120px; margin:0 auto}
+  .isle-label{margin-top:2px}
   .jhead{flex-direction:column; align-items:flex-start; gap:12px}
   .jhead-side{align-items:center}
   .jcount{text-align:left}
+  .jmap-head{margin:8px 2px 8px}
+  .jmap-legend{margin-left:0}
   .island-head{flex-direction:column; gap:10px}
-  .isle{width:calc(50% - 8px); flex:1 1 auto}
-  .isle:nth-child(even){margin-top:0}
-  .stones{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  .parrot-strip{padding:10px 12px}
+  .parrot-bubble{min-width:160px}
+  .trail-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .node{min-height:112px}
+}
+@media (max-width:420px){
+  .trail-row{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion: reduce){
-  .jsail, .island-emoji, .isle .isle-boat, .pp.got .pp-e{animation:none}
-  .isle, .stone{animation:none}
+  .jsail, .island-emoji, .pp.got .pp-e, .isle-art, .sea-wave, .route,
+  .jboat-e, .node.next, .btn.glow, .parrot .parrot-art{animation:none}
 }
 @media print{
   .pp{border:1px solid var(--line)}
