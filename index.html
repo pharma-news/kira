@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Кира готовится к школе — обучающие игры</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%92%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=27">
+<link rel="stylesheet" href="styles.css?v=32">
 </head>
 <body>
 
@@ -65,7 +65,7 @@
   </section>
 
   <!-- ================= ПУТЕШЕСТВИЕ ПО АРХИПЕЛАГУ ================= -->
-  <section id="view-journey" class="view">
+  <section id="view-journey" class="view jmode-map">
     <div class="jhead">
       <div class="jhead-text">
         <div class="hero-kicker">🧭 Игра-путешествие по архипелагу</div>
@@ -80,20 +80,16 @@
     </div>
     <div class="jbar"><div class="jbar-fill" id="j-bar"></div></div>
 
-    <!-- попугай-помощник: подсказывает, советует и радуется успехам -->
+    <!-- Пузырёк Кеша: сам попугай Кеша кружит над сайтом (kesha.js) — нажми прямо на него,
+         он подскажет, куда плыть, или забавляется -->
     <div class="parrot-strip" id="parrot-strip">
-      <button class="parrot parrot-big" id="parrot-btn" type="button"
-              title="Попугай Паша — нажми, он подскажет, куда плыть">
-        <span class="parrot-art"></span>
-        <span class="parrot-name">Попугай Паша</span>
-      </button>
       <div class="parrot-bubble" id="parrot-say" aria-live="polite"></div>
       <div class="parrot-tally" id="parrot-tally"></div>
     </div>
 
     <div class="jmap-head">
       <h3 class="jmap-title">Карта плавания</h3>
-      <small id="j-map-hint">нажми на островок — на нём откроется дорожка заданий</small>
+      <small id="j-map-hint">нажми на островок — уплывём прямо на него, и там откроются задания</small>
       <div class="jmap-legend">
         <span class="lg lg-cur">⛵ где Кира</span>
         <span class="lg lg-next">➡ куда плыть</span>
@@ -140,11 +136,6 @@
       </div>
     </div>
     <div class="parrot-pal hidden" id="parrot-pal">
-      <button class="parrot parrot-small" id="parrot-game-btn" type="button"
-              title="Попугай Паша: подскажет, повторит задание и посчитает звёздочки">
-        <span class="parrot-art"></span>
-        <span class="parrot-name">Паша</span>
-      </button>
       <div class="parrot-bubble" id="parrot-game-say" aria-live="polite"></div>
     </div>
     <div id="stage"></div>
@@ -365,6 +356,20 @@
 <div id="sparkles" aria-hidden="true"></div>
 <div id="toasts"></div>
 
+<!-- Кеша — живой попугай, который летает по сайту, сидит рядом с заданиями,
+     прыгает, кушает, чистит перышки и поёт. Живёт по всему сайту (kesha.js) -->
+<div id="kesha" aria-hidden="true">
+  <div class="kesha-flip" title="Кеша — нажми, он подстроится!">
+    <div class="kesha-tilt">
+      <div class="kesha-inner">
+        <div class="kesha-art"></div>
+      </div>
+    </div>
+  </div>
+  <div class="kesha-fx"></div>
+  <div class="kesha-bubble" id="kesha-say"></div>
+</div>
+
 <script src="data.js?v=20"></script>
 <script src="data2.js?v=20"></script>
 <script src="data3.js?v=20"></script>
@@ -374,11 +379,13 @@
 <!-- игры про предлоги «на», «над», «под», «в» по методике Петерсон «Игралочка» -->
 <script src="data5.js?v=28"></script>
 <!-- архипелаг: 15 островков по 5 заданий (игра-путешествие), грузится до app.js -->
-<script src="islands.js?v=27"></script>
-<!-- Попугай Паша — живой помощник в путешествии -->
-<script src="parrot.js?v=27"></script>
+<script src="islands.js?v=28"></script>
+<!-- Попугай Кеша: подсказки и болтовня в путешествии -->
+<script src="parrot.js?v=30"></script>
 <script src="audio/manifest.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=31"></script>
+<!-- Кеша в полёте: живой интерактивный попугай, летает по сайту -->
+<script src="kesha.js?v=30"></script>
 <script src="gen4.js?v=27"></script>
 <!-- генераторы заданий для игр про предлоги (data5.js) -->
 <script src="gen5.js?v=28"></script>

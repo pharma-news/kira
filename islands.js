@@ -35,79 +35,82 @@ const TRAIL_SHAPES = [
 function trailShape(i){ return TRAIL_SHAPES[(i||0) % TRAIL_SHAPES.length]; }
 const JOURNEY_STICKERS = ['⛵','🏝️','🗺️','🧭','🐚','🦜','🐬','🌊','🏰','🔭','⚓','🦀'];
 
+/* art — какая картинка острова рисуется на карте: у каждого островка своя,
+   чтобы архипелаг был разным и его хотелось исследовать.
+   Рисунки собирает функция isleArtSVG() в app.js. */
 const ISLANDS = [
   {
-    id:'isle1', emoji:'🏝️', name:'Остров Первых Шагов', color:'#4b8ef1',
+    id:'isle1', emoji:'🏝️', name:'Остров Первых Шагов', color:'#4b8ef1', art:'palm',
     story:'Здесь парусник только отчаливает. Пять первых заданий — и на острове заиграет флаг!',
     tasks:['countIt','findLetter','alive','oddOut','tracePath']
   },
   {
-    id:'isle2', emoji:'⛵', name:'Бухта Букварика', color:'#0aa3a3',
+    id:'isle2', emoji:'⛵', name:'Бухта Букварика', color:'#0aa3a3', art:'bay',
     story:'В бухте тихо: буквы смотрят на тебя с волн, а картинки прячутся за парусом.',
     tasks:['compareIt','wordPicture','shapes','pattern','homes']
   },
   {
-    id:'isle3', emoji:'🐚', name:'Ракушечный мыс', color:'#ff6f91',
+    id:'isle3', emoji:'🐚', name:'Ракушечный мыс', color:'#ff6f91', art:'shells',
     story:'На мысу полно ракушек: в каждой спрятан звук, цифра и целая дорожка.',
     tasks:['mathOps','firstSound','seasons','sizeIt','traceLetter']
   },
   {
-    id:'isle4', emoji:'🌴', name:'Пальмовый остров «Вспомни и найди»', color:'#2fa84f',
+    id:'isle4', emoji:'🌴', name:'Пальмовый остров «Вспомни и найди»', color:'#2fa84f', art:'palms',
     story:'Вербочки, пальмы и ряды картинок: здесь тренируют память и внимательность.',
     tasks:['sequence','picWord','angles','memory','sylCount']
   },
   {
-    id:'isle5', emoji:'🧭', name:'Остров Компаса', color:'#e0930a',
+    id:'isle5', emoji:'🧭', name:'Остров Компаса', color:'#e0930a', art:'compass',
     story:'Компас показывает четыре стороны, а костяшки домино — четыре числа вокруг.',
     tasks:['petNeighbors','petSigns','bInside','times','igDomino']
   },
   {
-    id:'isle6', emoji:'🦜', name:'Попугачий остров', color:'#7a54d6',
+    id:'isle6', emoji:'🦜', name:'Попугачий остров', color:'#7a54d6', art:'parrots',
     story:'Попугаи кричат гласными и путают корзинки: разложи — и не перепутай!',
     tasks:['petBonds','petGroup','vowelSort','materials','igMissing']
   },
   {
-    id:'isle7', emoji:'🛤️', name:'Остров Кривых Дорожек', color:'#2fa84f',
+    id:'isle7', emoji:'🛤️', name:'Остров Кривых Дорожек', color:'#2fa84f', art:'roads',
     story:'Тропинки тут прямые, кривые и лучом — и каждая ведёт к своей цифре.',
     tasks:['petDiff','petSpace','bLine','safety','igPicMath']
   },
   {
-    id:'isle8', emoji:'🍰', name:'Остров Половинок', color:'#f0783c',
+    id:'isle8', emoji:'🍰', name:'Остров Половинок', color:'#f0783c', art:'pie',
     story:'Пирог делим поровну, а за столом сидят слова из букв — угадай, кто где.',
     tasks:['petParts','petTable','petTime','letterPos','igFence']
   },
   {
-    id:'isle9', emoji:'🗝️', name:'Остров Спрятанных Кладов', color:'#e0930a',
+    id:'isle9', emoji:'🗝️', name:'Остров Спрятанных Кладов', color:'#e0930a', art:'treasure',
     story:'Кладоискателю нужны мерка, слово и глаз: что изменилось на карте?',
     tasks:['petMeasure','bChanged','lastSound','bAngle','igJars']
   },
   {
-    id:'isle10', emoji:'🚌', name:'Мыс Семи Маршрутов', color:'#0aa3a3',
+    id:'isle10', emoji:'🚌', name:'Мыс Семи Маршрутов', color:'#0aa3a3', art:'bus',
     story:'Автобусы, заплатки и правила сразу для двух мешков — выбирай маршрут.',
     tasks:['petOrdinal','countShapes','transport','bPatch','igTwoRules']
   },
   {
-    id:'isle11', emoji:'🚢', name:'Остров Старого Корабля', color:'#4b8ef1',
+    id:'isle11', emoji:'🚢', name:'Остров Старого Корабля', color:'#4b8ef1', art:'ship',
     story:'На палубе — клетки для диктанта, похожие буквы и кованый сундук с монетами.',
     tasks:['bStairs','memseq','lookalike','petDict','igShop']
   },
   {
-    id:'isle12', emoji:'🏰', name:'Замок Фигур и Признаков', color:'#7a54d6',
+    id:'isle12', emoji:'🏰', name:'Замок Фигур и Признаков', color:'#7a54d6', art:'castle',
     story:'В замке у каждой фигуры свой дом, а во дворе считают всё на пляже сразу.',
     tasks:['bSign','bAttr','igHouses','igScene','igTrain']
   },
   {
-    id:'isle13', emoji:'🌋', name:'Вулкан Пропущенных Чисел', color:'#e0245e',
+    id:'isle13', emoji:'🌋', name:'Вулкан Пропущенных Чисел', color:'#e0245e', art:'volcano',
     story:'Из кратера вылетают цифры, а некоторые пропали. Собери ряд и прочитай слово.',
     tasks:['bGaps','bSeq','bFourth','buildSyl','igDays']
   },
   {
-    id:'isle14', emoji:'❄️', name:'Ледяная Гавань', color:'#3f87e0',
+    id:'isle14', emoji:'❄️', name:'Ледяная Гавань', color:'#3f87e0', art:'ice',
     story:'Тут тихо и холодно: узоры по клеточкам, замкнутые льдины и пары носков.',
     tasks:['bPairs','bCells','bClosed','igReadNum','jobs']
   },
   {
-    id:'isle15', emoji:'🗼', name:'Маяк Отличниц', color:'#e9a72a',
+    id:'isle15', emoji:'🗼', name:'Маяк Отличниц', color:'#e9a72a', art:'lighthouse',
     story:'Финальный остров! Свет маяка видно всему архипелагу: пять последних заданий.',
     reward:{ stars:12, hearts:4, xp:30, sticker:'legend' },
     tasks:['bMeasure','igArrows','igFigures','buildWord','letterWrite']

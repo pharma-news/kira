@@ -1,55 +1,43 @@
 /* ============================================================
-   parrot.js — Попугай Паша: живой помощник в путешествии
+   parrot.js — Попугай Кеша: живой помощник в путешествии
    ------------------------------------------------------------
-   Паша живёт на карте плавания и на островке, куда Кира приплыла.
-   Он умеет:
+   Сам Кеша летает по сайту и играет с заданиями рядом (kesha.js),
+   а здесь — его «голос»: подсказки, похвалы и болтовня в
+   пузырьках на карте плавания и рядом с игрой.
+   Кеша умеет:
      • радоваться правильным ответам (хлопает крыльями и кричит);
      • ободрять, когда ответ не получился;
      • подсказывать и повторять задание медленно;
      • считать звёздочки вместе с Кирой (считалка);
      • рассказывать про попугаев.
-   Нажми на попугая — он ответит.
+   Нажми на летящего Кешу — он ответит.
    ============================================================ */
 'use strict';
 
-const PARROT_SVG =
-  '<svg class="parrot-svg" viewBox="0 0 120 120" aria-hidden="true">' +
-    '<path class="p-branch" d="M2 106 C 30 102 56 98 84 92"/>' +
-    '<path class="p-tail"  d="M50 84 C 32 94 18 102 6 110"/>' +
-    '<ellipse class="p-body" cx="62" cy="64" rx="25" ry="27"/>' +
-    '<path class="p-wing" d="M58 46 C 42 54 40 76 54 86 C 66 82 70 60 58 46 Z"/>' +
-    '<circle class="p-head" cx="72" cy="36" r="20"/>' +
-    '<path class="p-crest" d="M74 18 C 82 10 92 8 98 10 C 90 14 84 20 78 22 Z"/>' +
-    '<path class="p-beak" d="M88 30 C 102 32 104 44 96 48 C 92 46 88 40 88 30 Z"/>' +
-    '<circle class="p-eye" cx="74" cy="32" r="6.5"/>' +
-    '<circle class="p-pupil" cx="75" cy="32" r="2.8"/>' +
-    '<path class="p-foot" d="M56 90 h12 M62 90 v6"/>' +
-  '</svg>';
-
 const PARROT_LINES = {
   cheer: [
-    'Ура! Правильно! 🦜',
-    'Вот это ответ, {name}!',
-    'Клюк-клюк! Молодец!',
-    'Верно! Я аж перья растоперил!',
-    'Так и есть! Красиво!',
-    'Пять из пяти — я кричу от радости!'
+    '🎉😃🦜 Ура!',
+    '👏⭐ Вот это ответ, {name}!',
+    '🦜💨 Клюк-клюк! Молодец!',
+    '✨🎉 Так и есть! Красиво!',
+    '⭐⭐⭐⭐⭐ Пять из пяти — я кричу от радости!',
+    '😍👏 Верно!'
   ],
   near: [
-    'Почти! Попробуй ещё разок.',
-    'Не беда! Смотри повнимательнее.',
-    'Я тоже иногда путаю. Давай ещё раз!',
-    'Хм, не тот вариант. Другой ближе!'
+    '🤗😅 Почти! Попробуй ещё разок.',
+    '👀✨ Не беда! Смотри повнимательнее.',
+    '🤗💪 Я тоже иногда путаю. Давай ещё раз!',
+    '🔍✨ Хм, не тот вариант. Другой ближе!'
   ],
   facts: [
-    'Попугаи умеют повторять слова — и я умею!',
-    'У попугая около ста перьев только на голове.',
-    'Попугай спит, прижав крылья, как зонтик.',
-    'Попугаи дружат: мне очень приятно, что ты рядом!'
+    '🦜💬 Попугаи умеют повторять слова — и я умею!',
+    '🪶😮 У попугая около ста перьев только на голове.',
+    '😴☂️ Попугай спит, прижав крылья, как зонтик.',
+    '💗🦜 Попугаи дружат: мне очень приятно, что ты рядом!'
   ],
   greet: [
-    'Привет, {name}! Я Паша. Нажми на меня — подскажу, куда плыть.',
-    'Паша на связи! Кликни — расскажу, что делать дальше.'
+    '👋🦜😊 {name}! Я Кеша — нажми на меня, подскажу, куда плыть ⛵',
+    '🦜💨✨ Кеша рядом! Кликни — расскажу, что делать дальше 🗺️'
   ]
 };
 const PARROT_NUMS = ['один','два','три','четыре','пять','шесть','семь','восемь','девять','десять'];
@@ -80,6 +68,7 @@ function parrotMapSay(text, speakIt){
   const b = document.getElementById('parrot-say');
   parrotBubble(b, text);
   parrotFlap(document.getElementById('parrot-btn'));
+  if(typeof keshaReact==='function') keshaReact('speak');
   if(speakIt && typeof speak==='function') speak(text);
 }
 function parrotTally(){
@@ -126,6 +115,7 @@ function parrotGameSay(text){
   const el = document.getElementById('parrot-pal');
   parrotBubble(document.getElementById('parrot-game-say'), text);
   parrotFlap(el);
+  if(typeof keshaReact==='function') keshaReact('speak');
 }
 function parrotCheer(){
   const el = document.getElementById('parrot-pal');
@@ -176,7 +166,7 @@ function parrotGameHelp(){
 function parrotRound(grade){
   const el = document.getElementById('parrot-pal');
   if(!el || el.classList.contains('hidden')) return;
-  const lines = grade===5 ? ['Пятёрка! Я кричал во весь голос! 🦜', 'Отлично! Паша гордится тобой!']
+  const lines = grade===5 ? ['Пятёрка! Я кричал во весь голос! 🦜', 'Отлично! Кеша гордится тобой!']
             : grade===4 ? ['Четвёрка! До пятёрки совсем близко!']
                         : ['Тройка — ты не бросила задание, и это главное!'];
   parrotGameSay(parrotPick(lines));
@@ -188,16 +178,11 @@ function parrotRound(grade){
 function parrotIslandOpen(isl){
   parrotFlap(document.getElementById('parrot-btn'));
   parrotSquawk();
+  if(typeof keshaReact==='function') keshaReact('party');
   parrotMapSay('Ура! Островок «'+((isl&&isl.name)||'')+'» открыт! ⚓ Плывём дальше!', true);
 }
 
 /* ---------- initializing ---------- */
 (function initParrot(){
-  const arts = document.querySelectorAll('.parrot-art');
-  for(let i=0;i<arts.length;i++) arts[i].innerHTML = PARROT_SVG;
-  const mapBtn = document.getElementById('parrot-btn');
-  if(mapBtn) mapBtn.addEventListener('click', ()=>{ if(typeof ac==='function') ac(); parrotMapHelp(); });
-  const gameBtn = document.getElementById('parrot-game-btn');
-  if(gameBtn) gameBtn.addEventListener('click', ()=>{ if(typeof ac==='function') ac(); parrotGameHelp(); });
   parrotMapSay(parrotPick(PARROT_LINES.greet));
 })();
