@@ -28,7 +28,9 @@ ROOT = Path(__file__).resolve().parent.parent
 AUDIO_DIR = ROOT / "audio"
 MANIFEST_JS = AUDIO_DIR / "manifest.js"
 
-SOURCE_FILES = ["app.js", "gen4.js", "gen5.js", "data.js", "data2.js", "data3.js", "data4.js", "data5.js"]
+SOURCE_FILES = ["app-core.js", "app-audio.js", "app-ui.js", "app-journey.js", "app-game.js",
+                "app-adults.js", "app-extra.js",
+                "gen4.js", "gen5.js", "data.js", "data2.js", "data3.js", "data4.js", "data5.js"]
 RU_LETTERS = list("абвгдеёжзийклмнопрстуфхцчшщъыьэюя")
 
 

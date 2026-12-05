@@ -331,7 +331,10 @@ h3{font-size:1.22rem; margin:20px 0 10px}
 #stage svg [stroke="#7a3a52"]{ stroke:var(--svg-line) }
 html[data-theme=dark] .pet-table .pc{background:var(--card-2)}
 
-.options{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-top:12px}
+.options{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-top:12px;
+  transition:opacity .35s ease}
+/* в игре «запомни» ответы появляются только после закрытия карточек */
+.options.mem-wait{opacity:0; visibility:hidden}
 .opt{
   border:2px solid var(--line); background:var(--card-2); border-radius:18px; cursor:pointer;
   padding:.9rem .6rem; font-size:1.8rem; min-height:5.4rem; display:flex; flex-direction:column;
@@ -1061,7 +1064,7 @@ html[data-theme=dark] .sea-cloud{fill:rgba(179,214,255,.22)}
 /* --- особенная кнопка «плывём к следующему островку» --- */
 .next-isle{position:relative; overflow:hidden; display:flex; align-items:center; gap:16px;
   border:0; cursor:pointer; font:inherit; text-align:left; color:#fff;
-  padding:18px 28px 20px 22px; border-radius:22px; min-width:min(460px,100%);
+  padding:22px 32px 24px 26px; border-radius:22px; min-width:min(460px,100%);
   background:linear-gradient(115deg,#2f9de0,#38b6ff 38%,#2fa87c 78%,#3ec9a7);
   box-shadow:0 10px 26px rgba(47,134,199,.35), inset 0 -3px 0 rgba(0,0,0,.14);
   transition:transform .18s ease, box-shadow .18s ease; animation:niGlow 2.6s ease-in-out infinite}
@@ -1073,11 +1076,11 @@ html[data-theme=dark] .sea-cloud{fill:rgba(179,214,255,.22)}
   box-shadow:0 16px 34px rgba(47,134,199,.45), inset 0 -3px 0 rgba(0,0,0,.14)}
 .next-isle:active{transform:translateY(0) scale(.99)}
 .next-isle:focus-visible{outline:3px solid #fff; outline-offset:3px}
-.ni-boat{font-size:2.1rem; line-height:1; animation:bob 2.2s ease-in-out infinite}
-.ni-text{display:flex; flex-direction:column; font-size:1.2rem; font-weight:900; line-height:1.2;
+.ni-boat{font-size:2.6rem; line-height:1; animation:bob 2.2s ease-in-out infinite}
+.ni-text{display:flex; flex-direction:column; font-size:1.4rem; font-weight:900; line-height:1.2;
   text-shadow:0 1px 2px rgba(0,40,70,.25)}
-.ni-text small{font-size:.8rem; font-weight:700; opacity:.94; margin-top:4px}
-.ni-arrow{font-size:1.6rem; font-weight:900; margin-left:auto; padding-left:8px;
+.ni-text small{font-size:.92rem; font-weight:700; opacity:.94; margin-top:5px}
+.ni-arrow{font-size:1.9rem; font-weight:900; margin-left:auto; padding-left:8px;
   animation:arrowNudge 1.3s ease-in-out infinite}
 .ni-shine{position:absolute; top:0; bottom:0; width:70px; left:-90px;
   background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);
@@ -1088,7 +1091,7 @@ html[data-theme=dark] .sea-cloud{fill:rgba(179,214,255,.22)}
 
 /* большая картинка островка внутри карточки островка */
 .island-art-big{flex:0 0 auto}
-.island-art-big svg{width:170px; height:auto; display:block; animation:isleBob 5s ease-in-out infinite}
+.island-art-big svg{width:280px; height:auto; display:block; animation:isleBob 5s ease-in-out infinite}
 
 /* верхняя полоска островка: большая кнопка «назад» — отзум и возвращение к карте */
 .island-topbar{display:flex; margin:0 0 14px}
@@ -1102,9 +1105,11 @@ html[data-theme=dark] .sea-cloud{fill:rgba(179,214,255,.22)}
 .island-back .ib-arrow{display:inline-block; font-size:1.15em; transition:transform .16s ease}
 .island-back:hover .ib-arrow{transform:translateX(-3px)}
 
-/* сам островок: пять заданий-камешков */
-.island{margin:20px 0 0; padding:20px; border-radius:var(--radius-lg); background:var(--card);
-  border:1px solid var(--line); border-top:5px solid var(--c,var(--pink)); box-shadow:var(--shadow)}
+/* сам островок: пять заданий-камешков. В островном режиме карточка растягивается
+   на всё освобождённое место (карта моря спрятана) — крупно и нарядно */
+.island{margin:20px 0 0; padding:22px; border-radius:var(--radius-lg); background:var(--card);
+  border:1px solid var(--line); border-top:5px solid var(--c,var(--pink)); box-shadow:var(--shadow);
+  display:flex; flex-direction:column; min-height:calc(100vh - 14.5rem)}
 .island.is-open{background:linear-gradient(180deg,var(--ok-bg),var(--card) 60%)}
 .island-head{display:flex; gap:16px; align-items:flex-start}
 .island-emoji{font-size:3rem; line-height:1; animation:bob 4.2s ease-in-out infinite}
@@ -1118,12 +1123,17 @@ html[data-theme=dark] .sea-cloud{fill:rgba(179,214,255,.22)}
   font-size:.78rem; border:1.5px dashed var(--line); color:var(--muted); background:var(--card-2)}
 .jd.on{border-style:solid; border-color:var(--mint); background:var(--ok-bg); color:var(--mint)}
 .island-meter-txt{font-size:.9rem; font-weight:700; color:var(--muted)}
-/* дорожка заданий островка: пять карточек на одной линии */
-.island-trail{position:relative; margin:14px 0 4px; padding:14px 12px 18px; border-radius:18px;
-  border:1px solid var(--sky-line); background:linear-gradient(180deg,#e7f3ff,#f6fbff)}
-html[data-theme=dark] .island-trail{background:linear-gradient(180deg,#16233b,#1d2b44)}
+/* дорожка заданий островка: пять карточек крупно, по центру дорожки;
+   фон — небо с солнышком сверху и пляж с пальмами снизу (заполняет всё место) */
+.island-trail{position:relative; margin:14px 0 4px; padding:16px 14px 20px; border-radius:18px;
+  border:1px solid var(--sky-line);
+  background:radial-gradient(140px 140px at 88% 15%, rgba(255,213,110,.5), transparent 72%),
+             linear-gradient(180deg,#c9e7ff 0%,#e7f3ff 46%,#f6fbff 100%);
+  flex:1; display:flex; flex-direction:column; justify-content:center}
+html[data-theme=dark] .island-trail{background:radial-gradient(140px 140px at 88% 15%, rgba(244,196,98,.26), transparent 72%),
+  linear-gradient(180deg,#16233b,#1d2b44)}
 .island-trail-art{position:absolute; inset:0; width:100%; height:100%; pointer-events:none}
-.island-ground{position:absolute; inset:0; width:100%; height:100%; opacity:.5}
+.island-ground{position:absolute; left:0; right:0; bottom:0; top:auto; width:100%; height:auto; opacity:.65}
 .g-sand{fill:#f3e1c1}
 html[data-theme=dark] .g-sand{fill:#a98a63}
 .g-line{fill:none; stroke:#c7a479; stroke-width:2.5}
@@ -1131,25 +1141,25 @@ html[data-theme=dark] .g-sand{fill:#a98a63}
 .g-palmleaf{fill:none; stroke:#2fa84f; stroke-width:3; stroke-linecap:round}
 html[data-theme=dark] .g-palmleaf{stroke:#66d9a4}
 .g-rock{fill:#d8c8b0; opacity:.7}
-.trail-row{position:relative; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; z-index:1}
+.trail-row{position:relative; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; z-index:1}
 .trail-row::before{content:''; position:absolute; left:8px; right:8px; top:50%; height:3px;
   background:repeating-linear-gradient(90deg,var(--c,var(--pink)) 0 9px,transparent 9px 18px); opacity:.45}
-.node{position:relative; min-height:124px; padding:10px 12px 9px; border-radius:16px;
+.node{position:relative; min-height:200px; padding:16px 16px 14px; border-radius:16px;
   border:1.6px solid var(--line); background:var(--card); color:var(--ink); font:inherit;
   cursor:pointer; text-align:left; box-shadow:var(--shadow-soft); transition:.16s;
-  display:flex; flex-direction:column; gap:5px}
+  display:flex; flex-direction:column; gap:8px}
 .node:hover{transform:translateY(-4px); border-color:var(--pink); box-shadow:var(--shadow)}
 .node:focus-visible{outline:3px solid var(--pink); outline-offset:3px}
-.node-num{display:inline-flex; width:22px; height:22px; border-radius:50%; font-size:.7rem; font-weight:800;
+.node-num{display:inline-flex; width:30px; height:30px; border-radius:50%; font-size:.9rem; font-weight:800;
   color:#fff; box-shadow:var(--shadow-soft);
   /* цвет островка часто светлый: затемняем подложку, чтобы белая цифра читалась */
   background-image:linear-gradient(rgba(24,14,34,.42),rgba(24,14,34,.42)),
                    linear-gradient(140deg,var(--c,var(--pink)),var(--c,var(--pink)))}
-.node-e{display:block; font-size:1.25rem; line-height:1.1}
-.node-t{display:block; font-size:.85rem; font-weight:800; line-height:1.25}
-.node-kind{display:block; font-size:.7rem; font-weight:600; color:var(--muted)}
+.node-e{display:block; font-size:2.6rem; line-height:1.1}
+.node-t{display:block; font-size:1.08rem; font-weight:800; line-height:1.25}
+.node-kind{display:block; font-size:.88rem; font-weight:600; color:var(--muted)}
 .node-foot{display:flex; align-items:center; justify-content:space-between; gap:6px; margin-top:auto}
-.node-go{font-size:.72rem; font-weight:800; color:var(--pink)}
+.node-go{font-size:.92rem; font-weight:800; color:var(--pink)}
 .node.done{border-color:var(--ok-line); background:var(--ok-bg)}
 .node.done .node-go{color:var(--mint)}
 .node.next{border-color:var(--pink); animation:nextPulse 1.7s ease-in-out infinite}
@@ -1318,12 +1328,13 @@ html[data-theme=dark] .g-palmleaf{stroke:#66d9a4}
 .parrot-tally{font-size:.78rem; font-weight:700; color:var(--muted)}
 .parrot-pal{display:flex; gap:12px; align-items:center; margin:10px 0 14px}
 .parrot-pal .parrot-bubble{flex:1}
-.island-cta{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:16px}
+.island-cta{display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top:18px}
+.island-cta .btn{padding:.95rem 1.6rem; font-size:1.12rem; border-radius:16px}
 .btn.big{padding:.75rem 1.3rem; font-size:1.02rem; border-radius:14px}
 .btn.glow{animation:ctaGlow 1.8s ease-in-out infinite}
 @keyframes ctaGlow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 7px var(--ring)}}
 .island-fin{font-weight:800; color:var(--ink); background:var(--gold-bg);
-  border:1.5px dashed var(--gold-line); padding:12px 16px; border-radius:16px}
+  border:1.5px dashed var(--gold-line); padding:16px 20px; border-radius:16px; font-size:1.1rem}
 /* привал и справка для взрослых — свёрнуты по умолчанию */
 .fold{margin:12px 0; border-radius:var(--radius); background:var(--card);
   border:1.5px dashed var(--mint); box-shadow:var(--shadow-soft)}
@@ -1381,16 +1392,40 @@ html[data-theme=dark] .g-palmleaf{stroke:#66d9a4}
   .jmap-legend{margin-left:0}
   .island-head{flex-direction:column; gap:10px}
   .island-art-big svg{width:130px}
+  .island{min-height:0} /* на телефоне не растягиваем на весь экран — карточки и так высокие, а шапка может переноситься */
   .parrot-strip{padding:10px 12px}
   .parrot-big .parrot-svg{width:92px; height:92px}
   .parrot-bubble{min-width:160px}
   .trail-row{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .node{min-height:112px}
+  .node{min-height:0; padding:12px 14px}
+  .node-e{font-size:2.1rem}
+  .node-t{font-size:1rem}
+  .node-kind{font-size:.82rem}
   .next-isle{width:100%; min-width:0}
   #kesha{width:76px; height:76px; margin:-38px 0 0 -38px}
 }
 @media (max-width:420px){
   .trail-row{grid-template-columns:1fr}
+}
+/* на невысоких мониторах островок чуть компактнее, чтобы целиком помещался
+   на экран и не появлялась прокрутка (картинка и карточки уменьшаются) */
+@media (min-width:761px) and (max-height:940px){
+  .island-art-big svg{width:200px}
+  .node{min-height:0}
+  .node-e{font-size:2rem}
+  .node-t{font-size:1rem}
+}
+@media (min-width:761px) and (max-height:880px){
+  .island{padding:16px}
+  .island-art-big svg{width:160px}
+  .island-trail{padding:12px 12px 16px}
+  .node{min-height:0; padding:11px 13px}
+  .node-e{font-size:1.7rem}
+  .node-t{font-size:.96rem}
+  .node-kind{font-size:.8rem}
+  .next-isle{padding:16px 24px 18px 20px}
+  .ni-text{font-size:1.2rem}
+  .ni-boat{font-size:2.2rem}
 }
 @media (prefers-reduced-motion: reduce){
   .jsail, .island-emoji, .pp.got .pp-e, .isle-art, .sea-wave, .route,
@@ -1409,3 +1444,30 @@ html[data-theme=dark] .g-palmleaf{stroke:#66d9a4}
   .pp{border:1px solid var(--line)}
   .pp.got .pp-e{animation:none}
 }
+
+/* ---------- ЭКОНОМНЫЙ РЕЖИМ (слабые ноутбуки, html.lowpower) ----------
+   Гасим бесконечные анимации, которые заставляют процессор перерисовывать кадр:
+   filter (brightness/saturate/drop-shadow), box-shadow, stroke-dashoffset, background-position.
+   Полёт Кеша (Web Animations) и конфетти (canvas) не затрагиваются — они и так экономны. */
+html.lowpower .brand .logo, html.lowpower .wave,
+html.lowpower .medal-chip.got .m-e, html.lowpower .pp.got .pp-e,
+html.lowpower .wheel-card .wheel-emoji, html.lowpower .opt.glow, html.lowpower .bin.glow,
+html.lowpower .action-box .a-emoji, html.lowpower .biggrade,
+html.lowpower .sticker, html.lowpower .sticker.tier-rare, html.lowpower .sticker.tier-legend,
+html.lowpower .sticker::before, html.lowpower .sticker::after,
+html.lowpower .sea-wave, html.lowpower .sea-cloud, html.lowpower .sea-sunhalo,
+html.lowpower .jboat-e, html.lowpower .jsail, html.lowpower .isle-art, html.lowpower .island-emoji,
+html.lowpower .node.next, html.lowpower .dot.cur, html.lowpower #btn-repeat.speaking,
+html.lowpower .btn.glow, html.lowpower .parrot .parrot-art, html.lowpower .p-eye-g,
+html.lowpower .a-smoke, html.lowpower .a-beam, html.lowpower .a-steam, html.lowpower .a-lava, html.lowpower .a-glint,
+html.lowpower .ni-boat, html.lowpower .ni-arrow, html.lowpower .ni-shine,
+html.lowpower .kesha-inner, html.lowpower .kf-wing-near, html.lowpower .kf-wing-far,
+html.lowpower .kf-eye-g, html.lowpower .kf-head,
+html.lowpower .kf-note, html.lowpower .kf-seed, html.lowpower .kf-spark, html.lowpower .kf-zzz, html.lowpower .kf-puff,
+html.lowpower .kf-note, html.lowpower .kf-seed, html.lowpower .kf-spark, html.lowpower .kf-zzz, html.lowpower .kf-puff{
+  animation:none !important;
+}
+/* блёстки под курсором в экономном режиме не создаём вообще */
+html.lowpower .spk{display:none}
+/* и любые псевдо-анимации (ореолы, блики) тоже гасим */
+html.lowpower *::before, html.lowpower *::after{animation:none !important}

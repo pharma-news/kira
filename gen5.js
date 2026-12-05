@@ -47,6 +47,17 @@ function igPItem(x,bottom,e,float){
   return '<text x="'+x+'" y="'+(bottom-20)+'" font-size="30" text-anchor="middle" '+
     'dominant-baseline="central"'+(float?' class="fl"':'')+'>'+e+'</text>';
 }
+/* тень контакта: для «на» рисуем под игрушкой тёмное пятнышко на поверхности —
+   так «касается» видно даже на маленькой карточке и без анимации */
+function igShadow(x,y,w){
+  return '<ellipse cx="'+x+'" cy="'+y+'" rx="'+(w||15)+'" ry="3.5" fill="#5b4632" opacity="0.28"/>';
+}
+/* пунктирная линия зазора: для «над» показываем пустоту между игрушкой и
+   поверхностью — прямая подсказка «между ними воздух, игрушка не касается» */
+function igGap(x,yItem,ySurf){
+  return '<line x1="'+x+'" y1="'+(yItem+3)+'" x2="'+x+'" y2="'+(ySurf-3)+
+    '" stroke="#8d97ad" stroke-width="2" stroke-dasharray="3 4" opacity="0.75"/>';
+}
 
 /* рисунки мест: координаты подобраны так, что «на» и «над»
    различаются даже на маленькой карточке (касание против зазора) */
@@ -59,8 +70,8 @@ const IG_PREP_PICS={
     const mouth=igPR(52,88,56,8,'#4f3113');
     const front=igPR(50,96,60,38,'#e0a96d','#9c6b35');
     if(prep==='в')   return IG_PREP_FLOOR+back+mouth+igPItem(80,110,e)+front;
-    if(prep==='на')  return IG_PREP_FLOOR+back+mouth+front+igPItem(80,70,e);
-    if(prep==='над') return IG_PREP_FLOOR+back+mouth+front+igPItem(80,44,e,true);
+    if(prep==='на')  return IG_PREP_FLOOR+back+mouth+front+igShadow(80,71)+igPItem(80,70,e);
+    if(prep==='над') return IG_PREP_FLOOR+back+mouth+front+igGap(80,36,70)+igPItem(80,36,e,true);
     /* под: коробка приподнята (низ на y=104), игрушка на полу под ней */
     return IG_PREP_FLOOR+igPItem(80,134,e)+
       igPR(52,40,56,26,'#b97a3f')+igPR(52,58,56,8,'#4f3113')+
@@ -86,8 +97,8 @@ const IG_PREP_PICS={
       igPR(62,102,16,30,'#c98d4f','#7a4f22',2)+igPR(82,102,16,30,'#c98d4f','#7a4f22',2)+
       '<circle cx="76" cy="117" r="2" fill="#5d3a17"/><circle cx="84" cy="117" r="2" fill="#5d3a17"/>';
     if(prep==='в')   return IG_PREP_FLOOR+body+igPItem(80,95,e);
-    if(prep==='на')  return IG_PREP_FLOOR+body+igPItem(80,50,e);
-    /* над */        return IG_PREP_FLOOR+body+igPItem(80,28,e,true);
+    if(prep==='на')  return IG_PREP_FLOOR+body+igShadow(80,51)+igPItem(80,50,e);
+    /* над */        return IG_PREP_FLOOR+body+igGap(80,18,50)+igPItem(80,18,e,true);
   },
   /* стул (вид сбоку, спинка слева): спинка 52..104, сиденье 96..105,
      ножки 105..134. «На» — на сиденье; «над» — висит над сиденьем
@@ -96,9 +107,9 @@ const IG_PREP_PICS={
     const chair=igPR(50,52,9,52,'#c98d4f','#8a5a2b')+
       igPR(50,96,54,9,'#e0a96d','#8a5a2b')+
       igPR(52,105,7,29,'#c98d4f','#8a5a2b',2)+igPR(95,105,7,29,'#c98d4f','#8a5a2b',2);
-    if(prep==='на')  return IG_PREP_FLOOR+chair+igPItem(82,96,e);
+    if(prep==='на')  return IG_PREP_FLOOR+chair+igShadow(82,97)+igPItem(82,96,e);
     if(prep==='под') return IG_PREP_FLOOR+chair+igPItem(77,134,e);
-    /* над */        return IG_PREP_FLOOR+chair+igPItem(82,70,e,true);
+    /* над */        return IG_PREP_FLOOR+chair+igGap(82,60,96)+igPItem(82,60,e,true);
   },
   /* кровать (вид сбоку, изголовье слева): матрас 86..102, подушка
      78..88, ножки-стойки до пола. «На» — на матрасе справа от
@@ -109,9 +120,9 @@ const IG_PREP_PICS={
       igPR(113,78,8,56,'#b0793f','#7a4f22')+
       igPR(46,86,70,16,'#eef1f8','#8a93b8')+
       igPR(50,78,20,10,'#ffffff','#8a93b8',2);
-    if(prep==='на')  return IG_PREP_FLOOR+bed+igPItem(88,86,e);
+    if(prep==='на')  return IG_PREP_FLOOR+bed+igShadow(88,87)+igPItem(88,86,e);
     if(prep==='под') return IG_PREP_FLOOR+bed+igPItem(80,134,e);
-    /* над */        return IG_PREP_FLOOR+bed+igPItem(84,60,e,true);
+    /* над */        return IG_PREP_FLOOR+bed+igGap(84,50,86)+igPItem(84,50,e,true);
   },
   /* платок: ткань-домиком (вершина y=77). «На» — на вершине;
      «над» — висит над вершиной; «под» — игрушка под тканью и видна
@@ -122,8 +133,8 @@ const IG_PREP_PICS={
         'stroke="#a33c55" stroke-width="3" stroke-linejoin="round"/>';
     };
     if(prep==='под') return IG_PREP_FLOOR+igPItem(80,134,e)+dome('0.5');
-    if(prep==='на')  return IG_PREP_FLOOR+dome('1')+igPItem(80,77,e);
-    /* над */        return IG_PREP_FLOOR+dome('1')+igPItem(80,51,e,true);
+    if(prep==='на')  return IG_PREP_FLOOR+dome('1')+igShadow(80,79,11)+igPItem(80,77,e);
+    /* над */        return IG_PREP_FLOOR+dome('1')+igGap(80,41,77)+igPItem(80,41,e,true);
   }
 };
 

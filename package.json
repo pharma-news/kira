@@ -1,0 +1,14 @@
+{
+  "name": "kira-prep-school",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Обучающие игры для пятилетки: буквы, счёт, прописи, путешествие по архипелагу. Статический сайт без сборки.",
+  "scripts": {
+    "serve": "node tools/serve.js",
+    "check": "node tools/check_islands.js",
+    "test": "node tools/check_islands.js && node tools/test_gen5.js",
+    "parity": "node tools/parity_audio_keys.js",
+    "housekeeping": "python tools/audio_housekeeping.py",
+    "housekeeping:dry": "python tools/audio_housekeeping.py --dry-run"
+  }
+}

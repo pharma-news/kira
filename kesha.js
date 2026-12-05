@@ -256,7 +256,8 @@
   }
   function scheduleLoop(){
     clearTimeout(loopTimer);
-    loopTimer=setTimeout(function(){ step(); scheduleLoop(); }, rand(3400,6800));
+    const gap=window.KIRA_LOW_POWER?2.2:1;
+    loopTimer=setTimeout(function(){ step(); scheduleLoop(); }, rand(3400,6800)*gap);
   }
 
   /* ---------- клик и перетаскивание ---------- */

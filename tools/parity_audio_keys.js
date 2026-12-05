@@ -4,7 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const dir = path.join(__dirname, '..');
 
-const app = fs.readFileSync(path.join(dir, 'app.js'), 'utf8');
+/* функции prepSpeechText/audioKey живут в app-audio.js (движок разложен по файлам) */
+const app = fs.readFileSync(path.join(dir, 'app-audio.js'), 'utf8');
 
 function sliceFn(marker) {
   const i = app.indexOf(marker);

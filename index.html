@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <title>Кира готовится к школе — обучающие игры</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%92%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=32">
+<link rel="stylesheet" href="styles.css?v=40">
 </head>
 <body>
 
@@ -319,7 +319,7 @@
 </main>
 
 <!-- ============ МОДАЛКА ОЦЕНКИ ============ -->
-<div class="modal hidden" id="result">
+<div class="modal hidden" id="result" role="dialog" aria-modal="true" aria-labelledby="res-title">
   <div class="modal-card">
     <div class="biggrade" id="res-grade">5</div>
     <h2 id="res-title">Кире, пятёрка!</h2>
@@ -339,7 +339,7 @@
 </div>
 
 <!-- ============ МОДАЛКА ОТДЫХА ============ -->
-<div class="modal hidden" id="rest">
+<div class="modal hidden" id="rest" role="dialog" aria-modal="true" aria-labelledby="rest-title">
   <div class="modal-card">
     <div class="biggrade rest">☕</div>
     <h2 id="rest-title">Кира сегодня большая молодец!</h2>
@@ -370,24 +370,31 @@
   <div class="kesha-bubble" id="kesha-say"></div>
 </div>
 
-<script src="data.js?v=20"></script>
-<script src="data2.js?v=20"></script>
-<script src="data3.js?v=20"></script>
+<script src="data.js?v=40"></script>
+<script src="data2.js?v=40"></script>
+<script src="data3.js?v=40"></script>
 <!-- данные новых тетрадей: «Игралочка» ч. 3 (5–6 лет) и «Раз — ступенька, два — ступенька» ч. 2 (6–7 лет);
-     грузятся до app.js, чтобы главная сразу показывала все игры -->
-<script src="data4.js?v=20"></script>
+     грузятся до движка, чтобы главная сразу показывала все игры -->
+<script src="data4.js?v=40"></script>
 <!-- игры про предлоги «на», «над», «под», «в» по методике Петерсон «Игралочка» -->
-<script src="data5.js?v=28"></script>
-<!-- архипелаг: 15 островков по 5 заданий (игра-путешествие), грузится до app.js -->
-<script src="islands.js?v=28"></script>
+<script src="data5.js?v=40"></script>
+<!-- архипелаг: 15 островков по 5 заданий (игра-путешествие), грузится до движка -->
+<script src="islands.js?v=40"></script>
 <!-- Попугай Кеша: подсказки и болтовня в путешествии -->
-<script src="parrot.js?v=30"></script>
-<script src="audio/manifest.js?v=27"></script>
-<script src="app.js?v=31"></script>
+<script src="parrot.js?v=40"></script>
+<script src="audio/manifest.js?v=40"></script>
+<!-- движок разложен по файлам; порядок подключения важен (зависимости сверху вниз) -->
+<script src="app-core.js?v=40"></script>
+<script src="app-audio.js?v=40"></script>
+<script src="app-ui.js?v=40"></script>
+<script src="app-journey.js?v=40"></script>
+<script src="app-game.js?v=40"></script>
+<script src="app-adults.js?v=40"></script>
+<script src="app-extra.js?v=40"></script>
 <!-- Кеша в полёте: живой интерактивный попугай, летает по сайту -->
-<script src="kesha.js?v=30"></script>
-<script src="gen4.js?v=27"></script>
+<script src="kesha.js?v=40"></script>
+<script src="gen4.js?v=40"></script>
 <!-- генераторы заданий для игр про предлоги (data5.js) -->
-<script src="gen5.js?v=28"></script>
+<script src="gen5.js?v=40"></script>
 </body>
 </html>
