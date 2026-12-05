@@ -1627,8 +1627,11 @@ function qStim(inner){
 }
 function optionsHtml(q){
   if(!q.options) return '';
+  /* каждый вариант подписан номером (1. 2. 3. 4.) — так удобно ссылаться
+     на варианты голосом и нажимать цифры на клавиатуре */
   return '<div class="options">'+q.options.map((o,i)=>
-    '<button class="opt '+(o.cls||'')+'" data-i="'+i+'">'+(o.html!==undefined?o.html:o.t)+
+    '<button class="opt '+(o.cls||'')+'" data-i="'+i+'"><span class="opt-num">'+(i+1)+'</span>'+
+    (o.html!==undefined?o.html:o.t)+
     (o.label?'<span class="opt-label">'+o.label+'</span>':'')+
     '<span class="opt-tap">нажми</span></button>').join('')+'</div>';
 }
@@ -1690,8 +1693,11 @@ function answerChoice(i,el){
     $$('#stage .opt').forEach(o=>{ if(o!==el) o.classList.add('dim'); });
     sndOk();
     scoreQuestion(q);
-    feedback('🎉 '+fmt(pick(PRAISE)),'good');
-    say('good', fmt(pick(PRAISE)));
+    /* если у задания есть своё сообщение (например, исправление фразы
+       в игре «Бывает — не бывает») — показываем и произносим его */
+    const praise = q.goodMsg ? fmt(q.goodMsg) : fmt(pick(PRAISE));
+    feedback('🎉 '+praise,'good');
+    if(q.goodMsg){ speak(praise); } else { say('good', praise); }
     if(typeof parrotCheer==='function') parrotCheer();
     afterSpeech(nextQuestion, 900);
   } else {

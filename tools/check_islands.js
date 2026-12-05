@@ -1,7 +1,7 @@
 /* проверка: все ли задания разложены по островкам ровно один раз */
 const fs=require('fs'); const path=require('path'); const vm=require('vm');
 const dir=path.join(__dirname,'..');
-const files=['data.js','data2.js','data3.js','data4.js'];
+const files=['data.js','data2.js','data3.js','data4.js','data5.js'];
 let src=files.map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n')
         + '\n' + fs.readFileSync(path.join(dir,'islands.js'),'utf8')
         + '\n;globalThis.__S=SUBJECTS; globalThis.__I=ISLANDS;';
